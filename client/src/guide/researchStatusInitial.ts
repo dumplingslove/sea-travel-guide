@@ -1,4 +1,4 @@
-// 研究状态静态快照（由 research-snapshot-refresh 生成；updated_at: 2026-11-30T04:47:56Z）
+// 研究状态静态快照（由 research-snapshot-refresh 生成；updated_at: 2026-11-30T10:49:08Z）
 export const initialResearchStatus = {
  "cities": {
   "bangkok": {
@@ -5218,12 +5218,12 @@ export const initialResearchStatus = {
        "note": "2026-10-18 实查：4.8/5（657条），芭东 445 家排第 13、Travellers' Choice 2026；好差评原话 4 条（Shaun 2026-06、Kate K 2026-02、jadebakare01 2025-11、Paul J 2026-01）。证据：hidden_files/dinso-phuket-research/evidence-2026-10-18.md"
       },
       "google_maps": {
-       "status": "partial",
-       "note": "2026-10-18 GM 4.7/5、约 2,990 条（Wanderlog 汇总口径，非地图页直读）；逐条带日期原话待补"
+       "status": "done",
+       "note": "2026-11-30 只读补齐（phuket-dinso-2026-11-30.md）：GM 4.8/5、3,548条（5★3,113），4条带作者/星级原话（Steven K 5/5、Lauren Wynn 5/5、Chris Raj 5/5、ENeo 1/5 负样本；日期为相对日期按查看日推算约数，已标注）+规范链接；与10-18核实（约4.7/5、约2,990条）大体一致"
       },
       "chinese_sites": {
-       "status": "partial",
-       "note": "2026-10-18 Trip.com 4.3–4.4/5（约 640 条）、Agoda 8.9/10（1,989 条）评分已核；带日期原话待补"
+       "status": "done",
+       "note": "2026-11-30 只读补齐（phuket-dinso-2026-11-30.md）：Trip.com 8.9/10、751条已验证评价（清洁9.1/设施8.9/位置9.0/服务8.8），3条带作者/日期中文原话（4.0/10 2026-11-14、9.0/10 2026-10-27、10.0/10 2026-11-13）+规范链接；携程登录墙缺失如实记录；与10-18核实（4.3–4.4/5、约640条）大体一致"
       },
       "xiaohongshu": {
        "status": "done",
@@ -7237,16 +7237,16 @@ export const initialResearchStatus = {
        "note": "2026-11-08 官网直读 longbeachseafood.com.sg/reservation：四店地址与营业时间；Bistrochat/Chope 订位；12-08 周二 17:30/18:00/19:00 五人 live 查有位，流程未见押金"
       },
       "google_maps": {
-       "status": "unavailable",
-       "note": "未核验"
+       "status": "done",
+       "note": "2026-11-30 只读补齐（singapore-longbeach-dempsey-2026-11-30.md）：GM 4.3星、2,738条，3条带作者/星级原话（Tek Ong 5星、OB1 5星、Tracy Wun 1星；日期为相对日期按查看日推算约数，已标注）+规范链接；人均$100+（141人报告）"
       },
       "tripadvisor": {
-       "status": "unavailable",
-       "note": "未核验"
+       "status": "done",
+       "note": "2026-11-30 只读补齐（singapore-longbeach-dempsey-2026-11-30.md）：TA Dempsey 店 4.0/5、646条，3条带作者/星级/日期原话（Aubrey N 5/5 2025-07-16、Lye y 4/5 2026-05、Regular Keyaki diner 1/5 2026-02-07）+规范链接；caveat：该页混有东海岸评价（底部列表558条），仅 Aubrey N 明确写 Dempsey branch"
       },
       "chinese_sites": {
-       "status": "unavailable",
-       "note": "未核验"
+       "status": "done",
+       "note": "2026-11-30 只读补齐（singapore-longbeach-dempsey-2026-11-30.md）：Trip.com 4.5/5、26条，中文原话1条（豆豆爱咖啡 5.0 2019-10-01）；携程 4.5分、26条、人均¥589，中文原话1条（轻轻的一个蚊 2020-05-07）+2条短评摘要+规范链接；大众点评验证被拒缺失如实记录（非无收录），马蜂窝无分店页"
       },
       "photos": {
        "status": "pending",
@@ -8382,10 +8382,10 @@ export const initialResearchStatus = {
    "total": 26,
    "tripadvisor": 26,
    "ta": 26,
-   "google_maps": 24,
-   "gm": 24,
-   "chinese_sites": 24,
-   "cs": 24,
+   "google_maps": 25,
+   "gm": 25,
+   "chinese_sites": 25,
+   "cs": 25,
    "xiaohongshu": 26,
    "xhs_done": 26,
    "photos": 25,
@@ -8412,12 +8412,12 @@ export const initialResearchStatus = {
   },
   "singapore": {
    "total": 35,
-   "tripadvisor": 34,
-   "ta": 34,
-   "google_maps": 33,
-   "gm": 33,
-   "chinese_sites": 32,
-   "cs": 32,
+   "tripadvisor": 35,
+   "ta": 35,
+   "google_maps": 34,
+   "gm": 34,
+   "chinese_sites": 33,
+   "cs": 33,
    "xiaohongshu": 35,
    "xhs_done": 35,
    "photos": 34,
@@ -8452,5 +8452,5 @@ export const initialResearchStatus = {
   "xiaohongshu": "3篇高流量帖（2026-09-22用户放款标准；旧≥10帖口径已作废，宁曼路10/10保留done）"
  },
  "total_locations": 232,
- "updated_at": "2026-11-30T04:47:56Z"
+ "updated_at": "2026-11-30T10:49:08Z"
 };
