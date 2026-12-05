@@ -332,6 +332,31 @@ export function carrierCheckedLabel(flight: string): string {
 /** 标注口径说明：各处航班选项列表下方统一加这一句。 */
 export const CARRIER_BAGGAGE_NOTE = "航司类型与行李按最低档经济舱标注，具体以所选票价为准";
 
+/** 各航司官网在线值机入口（2026-12-05 逐家核验：点开即值机页；春秋为官网首页内嵌值机表单）。
+ * 9C 例外：春秋网上值机仅支持身份证/外国人永居证，持护照须去机场柜台（2026-12-05 ch.com 首页 + 现行规则核实），渲染时须带此提示。 */
+export const CHECK_IN_URLS: Record<string, string> = {
+  HU: "https://www.hainanairlines.com/EG/GB/Check-in",
+  CA: "https://www.airchina.com.cn/en-US/flight/booking/service-handle?type=checkin",
+  MU: "https://us.ceair.com/en/check-in.html",
+  TR: "https://checkin.flyscoot.com/",
+  VZ: "https://th.vietjetair.com/page/online-checkin",
+  TG: "https://www.thaiairways.com/en/manage/i_checkin.page",
+  "9C": "https://www.ch.com",
+  AS: "https://www.alaskaair.com/checkin",
+};
+/** 按航班号取航司官网值机链接，如 checkInUrlForFlight("CA889")；未知航司返回 null，不猜链接。 */
+export function checkInUrlForFlight(flight: string): string | null {
+  const code = (flight || "").match(/^[A-Z0-9]{2}/)?.[0];
+  return code ? CHECK_IN_URLS[code] ?? null : null;
+}
+/** 从任意文本（含航班号，如预订记录标题“北京 → 新加坡 · Air China CA889”）取航司值机链接；无航班号/未知航司返回 null。 */
+export function checkInUrlForTitle(title: string): { url: string; code: string } | null {
+  const m = (title || "").match(/([A-Z0-9]{2})\d{3,4}/);
+  if (!m) return null;
+  const url = CHECK_IN_URLS[m[1]];
+  return url ? { url, code: m[1] } : null;
+}
+
 /** 11 段：去程西雅图→北京（2026-11-28，已出票 HU496）1 段、亚洲段 8 段（北京→新加坡、西安→新加坡、新加坡→普吉/西安、普吉→清迈、清迈→曼谷、曼谷→西安、曼谷→北京）、回程 2 段（西安→首尔、首尔→西雅图已出票）。
  * 2026-10-02 回程定死经首尔后旧 9 段回程候选已移除；2026-10-04 起全量以本数组为准；
  * 2026-10-13 行程改版（曼谷后分开行动）新增曼谷→北京段（用户一人，flight-db 已有 BKK-PEK 实查）；

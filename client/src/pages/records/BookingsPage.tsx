@@ -46,7 +46,7 @@ import {
   type BookingKind,
   type BookingPreset,
 } from "@/bookings/bookingTypes";
-import { FLIGHT_LEGS, liveFlightQuote, flightDbQueriedAt, hotelStaysFromPlan, flightDateFromPlan, applyPlanTimeline, refreshLegFromDb, carrierBaggageLabel, CARRIER_BAGGAGE_NOTE, type FlightLegInfo, type HotelStay, type PlanSegment } from "@/bookings/bookingTimeline";
+import { FLIGHT_LEGS, liveFlightQuote, flightDbQueriedAt, hotelStaysFromPlan, flightDateFromPlan, applyPlanTimeline, refreshLegFromDb, carrierBaggageLabel, CARRIER_BAGGAGE_NOTE, checkInUrlForTitle, type FlightLegInfo, type HotelStay, type PlanSegment } from "@/bookings/bookingTimeline";
 import { getLiveHotelPrice, liveDisplayRate, livePriceDatasetStatus, type LiveHotelPrice, type LiveRoomRate } from "@/guide/hotelLivePrices";
 import StickyMapBar, { SafeStickyMapBar, buildItemsFromFavorites, buildCandidateItems, stickyItemKey, type FlightRoute } from "@/components/StickyMapBar";
 import { airportForCity } from "@/data/airportCoords";
@@ -2587,6 +2587,9 @@ function FinalBookingsList({ onEdit }: { onEdit: (id: number) => void }) {
     pointsText?: string | null;
     /* 机票卡特殊颜色高亮（2026-10-17 用户）：已出票的航班一眼区分 */
     isFlight?: boolean;
+    /* 机票卡在线值机入口（2026-12-05 用户）：点开即航司官网值机页，凭确认号 + 姓办理 */
+    checkInUrl?: string | null;
+    checkInCode?: string | null;
   }
 
   const items: FinalItem[] = [];
@@ -2624,6 +2627,7 @@ function FinalBookingsList({ onEdit }: { onEdit: (id: number) => void }) {
     ]
       .filter(Boolean)
       .join(" · ");
+    const checkIn = data.bkind === "transport" ? checkInUrlForTitle(row.title) : null;
     items.push({
       key: `rec-${row.id}`,
       kindLabel: BOOKING_KIND_LABEL[data.bkind],
@@ -2635,6 +2639,8 @@ function FinalBookingsList({ onEdit }: { onEdit: (id: number) => void }) {
       lines,
       recordId: row.id,
       isFlight: data.bkind === "transport",
+      checkInUrl: checkIn?.url ?? null,
+      checkInCode: checkIn?.code ?? null,
       /* 最终预定里的航班都是已出票的：不挂积分/现金买法建议（2026-10-18 用户铁律，
          与日历当天明细同口径）——买法建议只留在预定筛选/价格追踪 */
       pointsTag: null,
@@ -2713,6 +2719,23 @@ function FinalBookingsList({ onEdit }: { onEdit: (id: number) => void }) {
                   </span>
                 </div>
               </button>
+              {/* 机票卡在线值机入口（2026-12-05 用户）：放按钮外层，点链接不触发卡片收起；凭确认号 + 姓办理 */}
+              {it.isFlight && it.checkInUrl && (
+                <div className="mt-2 flex items-center gap-2 flex-wrap">
+                  <a
+                    href={it.checkInUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700"
+                  >
+                    ✈️ 在线值机
+                  </a>
+                  <span className="text-[11px] text-gray-400">凭确认号 + 姓办理</span>
+                  {it.checkInCode === "9C" && (
+                    <span className="text-[11px] text-amber-700">春秋网上值机仅支持身份证，持护照请去机场柜台</span>
+                  )}
+                </div>
+              )}
               {isOpen && (
                 <div className="mt-3 pt-3 border-t border-emerald-100">
                   {it.code && (
