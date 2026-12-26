@@ -18,16 +18,11 @@ import { useDatasetsVersion } from "@/lib/datasets";
 import { useRecordsData } from "@/pages/records/shared";
 import { parseBookingBody } from "@/bookings/bookingTypes";
 import { nameHit } from "@/bookings/nameMatch";
+import { digestCitiesZh } from "@/guide/tripRegistry";
 
-/** 无保存行程时的回退城市（与 BookingStatusSummary 保持一致） */
-const FALLBACK_CITIES = [
-  "新加坡",
-  "普吉",
-  "曼谷",
-  "清迈",
-  "首尔",
-  "广州", /* 2026-12-26 审计补：广州全家段待订记录须进每日摘要回退口径 */
-];
+/** 无保存行程时的回退城市（tripRegistry digestOrder 派生，保持历史顺序，
+ *  含广州——广州全家段待订记录须进每日摘要回退口径） */
+const FALLBACK_CITIES = digestCitiesZh();
 
 type MenuKey = "action" | "hotels" | "restaurants" | "flights";
 

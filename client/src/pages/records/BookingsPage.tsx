@@ -38,6 +38,7 @@ import {
   type ChecklistItem,
 } from "@/bookings/bookingTypes";
 import { loadPlannerPlan, cityNeedOf, buildPlanTimeline, railFeasiblePair, type PlannerPlan, type PlanTimelineLeg } from "@/guide/plannerSchedule";
+import { bookingFixedCitiesZh } from "@/guide/tripRegistry";
 import { getDataset, useDatasetsVersion } from "@/lib/datasets";
 import {
   BOOKING_KIND_LABEL,
@@ -3019,10 +3020,11 @@ function BookingsInner() {
   };
   /** 行程规划里定好的城市+日期：预订页只看这些（机票看定好的时间，酒店/餐厅看定好的城市和日期） */
   const { segments } = usePlanScope();
-  /* 2026-10-03 用户：国内城市（北京/西安）不用管；2026-12-26 广州全家4晚纳入预订页（机票/酒店/餐厅都要选订），故广州与新加坡/首尔同列固定城市 */
+  /* 2026-10-03 用户：国内城市（北京/西安）不用管；2026-12-26 广州全家4晚纳入预订页（机票/酒店/餐厅都要选订），故广州与新加坡/首尔同列固定城市。
+     固定城市表改 tripRegistry bookingOrder 派生（顺序不变），新增固定城市只改注册表 */
   const planCities = useMemo(() => {
     const wizardCities = segments.map((s) => s.city);
-    const bigTripCities = ["新加坡", "首尔", "广州"];
+    const bigTripCities = bookingFixedCitiesZh();
     const all = [...bigTripCities];
     for (const c of wizardCities) {
       if (!all.includes(c)) all.push(c);

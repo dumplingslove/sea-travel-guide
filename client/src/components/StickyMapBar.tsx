@@ -371,14 +371,15 @@ const EXTRA_ATTRACTION_COORDS: Record<string, { lat: number; lng: number }> = {
  */
 export function buildCandidateItems(cities: string[]): StickyMapItem[] {
   const out: StickyMapItem[] = [];
-  const zhToId: Record<string, string> = {
-    "新加坡": "singapore", "曼谷": "bangkok", "清迈": "chiangmai",
-    "普吉": "phuket", "首尔": "seoul", "北京": "beijing", "西安": "xian",
-    "槟城": "penang", "吉隆坡": "kualalumpur", "胡志明市": "hochiminh", "富国岛": "phuquoc", "广州": "guangzhou",
-  };
+  /* 中文名→id 单一来源 = tripRegistry（经 cityCoords 派生，2026-12-26
+     架构改造删掉本文件重复维护的 zhToId 表）；未注册城市可见报错，
+     禁止静默 continue（广州地图整块消失的根源） */
   for (const zh of cities) {
-    const id = zhToId[zh];
-    if (!id) continue;
+    const id = CITY_ID_BY_ZH[zh];
+    if (!id) {
+      console.warn(`[tripRegistry] 地图候选含未注册城市「${zh}」，请在 client/src/guide/tripRegistry.ts CITY_REGISTRY 注册`);
+      continue;
+    }
     const places = placesForCity(id);
     for (const h of places.hotels) {
       out.push({ name: h.name, city: zh, lat: h.lat, lng: h.lng, kind: "hotel", candidate: true, note: "候选酒店" });

@@ -168,7 +168,11 @@ export function buildFullTripSegments(
    * 现先把首尔段摘出：东南亚链以最后一个非首尔段（曼谷）收尾，分开行动接其后，
    * 首尔段以 schedule 原日期回插到链尾（无首尔段时才按 tripDays.seoul 合成）。 */
   const seoulSeg = seaSegments.find((s) => s.city === "首尔");
-  const seaOnly = seaSegments.filter((s) => s.city !== "首尔");
+  /* 2026-12-26 架构改造：广州段与首尔段同理——schedule 含广州段时先摘出、
+     分开行动之后回插链尾；trip.seoul 显式 0（住宿取消只转机）时不合成
+     首尔假段，schedule 里若还有旧首尔段也以 trip 为准丢弃 */
+  const guangzhouSeg = seaSegments.find((s) => s.city === "广州");
+  const seaOnly = seaSegments.filter((s) => s.city !== "首尔" && s.city !== "广州");
   const lastSea = seaOnly[seaOnly.length - 1] ?? seaSegments[seaSegments.length - 1]!;
   const out: PlanSegment[] = [];
 
@@ -196,19 +200,35 @@ export function buildFullTripSegments(
     const end = addDays(start, splitDays - 1);
     out.push({ segId: "split-xian", city: "西安", start, end, days: splitDays });
     out.push({ segId: "split-beijing", city: "北京", start, end, days: splitDays });
-    /* 首尔段：分开行动后一天开始（全家已在西安汇合、同日一起飞首尔）。
-     * schedule 已含首尔段时用其原日期（与 timeline 逐日一致，12-30 起 3 天）；
-     * 只有旧规划 schedule 没有首尔段时，才按 tripDays.seoul 在分开行动后合成。 */
-    if (seoulSeg) {
-      out.push({ ...seoulSeg, segId: "seoul" });
-    } else if (tripDays.seoul) {
-      const seStart = addDays(end, 1);
-      const seEnd = addDays(seStart, tripDays.seoul - 1);
-      out.push({ segId: "seoul", city: "首尔", start: seStart, end: seEnd, days: tripDays.seoul });
+    /* 广州段（2026-12-26 新增）：分开行动后两路飞广州汇合。schedule 已含
+     * 广州段时用其原日期（12-28–01-01）；没有时按 tripDays.guangzhou 合成。 */
+    let tailEnd = end;
+    if (guangzhouSeg) {
+      out.push({ ...guangzhouSeg, segId: "guangzhou" });
+      tailEnd = guangzhouSeg.end;
+    } else if (tripDays.guangzhou) {
+      const gzStart = addDays(end, 1);
+      const gzEnd = addDays(gzStart, tripDays.guangzhou - 1);
+      out.push({ segId: "guangzhou", city: "广州", start: gzStart, end: gzEnd, days: tripDays.guangzhou });
+      tailEnd = gzEnd;
     }
-  } else if (seoulSeg) {
-    /* 无分开行动段时首尔段也不能丢（西安→首尔等转场日期靠它推导） */
-    out.push({ ...seoulSeg, segId: "seoul" });
+    /* 首尔段：schedule 已含首尔段时用其原日期（与 timeline 逐日一致）；
+     * 只有旧规划 schedule 没有首尔段时，才按 tripDays.seoul 合成。
+     * tripDays.seoul 显式 0 = 住宿取消只转机，不合成假段、旧 schedule
+     * 残留的首尔段也丢弃（以 trip 为准）。 */
+    if (tripDays.seoul !== 0) {
+      if (seoulSeg) {
+        out.push({ ...seoulSeg, segId: "seoul" });
+      } else if (tripDays.seoul) {
+        const seStart = addDays(tailEnd, 1);
+        const seEnd = addDays(seStart, tripDays.seoul - 1);
+        out.push({ segId: "seoul", city: "首尔", start: seStart, end: seEnd, days: tripDays.seoul });
+      }
+    }
+  } else {
+    /* 无分开行动段时广州/首尔段也不能丢（转场日期靠它们推导） */
+    if (guangzhouSeg) out.push({ ...guangzhouSeg, segId: "guangzhou" });
+    if (seoulSeg && tripDays.seoul !== 0) out.push({ ...seoulSeg, segId: "seoul" });
   }
   return out;
 }

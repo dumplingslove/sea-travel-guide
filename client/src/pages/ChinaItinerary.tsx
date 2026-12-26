@@ -48,10 +48,11 @@ import { getPlaceImage } from "@/guide/placeMedia";
  * （用户在北京陪父亲，妻子与 Dylan 同日在西安，页面只排用户这条线）。
  * 2026-12-26 计划变更：12-29 北京→西安高铁、12-30 西安→首尔、首尔住 2 晚
  * 全部作废，改为 12-28 晚两路飞广州汇合、广州 4 晚（12-28 威斯汀琶洲、
- * 12-29 长隆熊猫酒店、12-30/31 海心沙英迪格，已选定待订），01-01 广州飞首尔转机回西雅图。云端 timeline
- * 段模型未改（planner 五段结构），本页把 split 12-29 与 seoul 段三天
- * （12-30/12-31/01-01）改挂广州段，12-28 白天仍归北京第二段、晚上抵达
- * 广州另起一张卡；西安段只剩长住吃食补充与作废说明静态卡。
+ * 12-29 长隆熊猫酒店、12-30/31 海心沙英迪格，已选定待订），01-01 广州飞首尔转机回西雅图。
+ * 2026-12-26 架构改造后 timeline 有 guangzhou 真段（12-28–01-01）、seoul 段 0 天，
+ * 本页优先认真段；旧 timeline（无广州段）仍走 split 尾+seoul 改挂兜底。
+ * 12-28 白天仍归北京第二段（通州办证）、晚上抵达广州另起一张卡（转场日双卡）；
+ * 西安段只剩长住吃食补充与作废说明静态卡。
  * 北京段定位：住丽水嘉园、陪父亲为主——第一段一家三口慢节奏，
  * 第二段一人陪父亲、全部机动可调。
  */
@@ -90,24 +91,37 @@ function entriesFromTimeline(tl: PlanTimeline | undefined): ChinaEntry[] {
   if (!tl?.days) return [];
   const dates = Object.keys(tl.days).sort();
   const out: ChinaEntry[] = [];
+  /* 2026-12-26 架构改造：timeline 已有 guangzhou 真段时优先认真段；
+     旧 timeline（无广州段、split/seoul 尾巴）保留下面的改挂兜底，
+     本机旧缓存/旧保存打开时广州段不消失 */
+  const hasGuangzhouSeg = dates.some((iso) => tl.days[iso]?.seg === "guangzhou");
+  let gzStarted = false;
   dates.forEach((iso, i) => {
     const d = tl.days[iso];
     if (!d) return;
     if (d.seg === "beijing1") {
       out.push({ iso, dayNum: i + 1, seg: "bj1", cityZh: "北京" });
+    } else if (d.seg === "guangzhou") {
+      if (!gzStarted && CHINA_DAY_CONTENT[iso]) {
+        // 转场日双卡：广州首日白天仍在北京（12-28 上午通州办证），
+        // 北京内容按 ISO 日期挂在 chinaDays，晚上飞抵广州另起广州卡
+        out.push({ iso, dayNum: i + 1, seg: "bj2", cityZh: "北京" });
+      }
+      gzStarted = true;
+      out.push({ iso, dayNum: i + 1, seg: "gz", cityZh: "广州" });
     } else if (d.seg === "split") {
-      if (iso >= "2026-12-29") {
-        // 2026-12-26 计划变更：原西安汇合日改广州段（全家已在广州）
+      if (!hasGuangzhouSeg && iso >= "2026-12-29") {
+        // 旧 timeline 兜底改挂：原西安汇合日改广州段（全家已在广州）
         out.push({ iso, dayNum: i + 1, seg: "gz", cityZh: "广州" });
       } else {
         out.push({ iso, dayNum: i + 1, seg: "bj2", cityZh: "北京" });
-        if (iso === "2026-12-28") {
-          // 转场日双卡：白天北京办证、晚上飞抵广州
+        if (!hasGuangzhouSeg && iso === "2026-12-28") {
+          // 旧 timeline 转场日双卡：白天北京办证、晚上飞抵广州
           out.push({ iso, dayNum: i + 1, seg: "gz", cityZh: "广州" });
         }
       }
-    } else if (d.seg === "seoul") {
-      // 2026-12-26 计划变更：首尔住 2 晚作废，这三天全家在广州，
+    } else if (d.seg === "seoul" && !hasGuangzhouSeg) {
+      // 旧 timeline 兜底改挂：首尔住 2 晚作废，这三天全家在广州，
       // 01-01 晚 AS120 仁川→西雅图不变（广州白天飞仁川转机）
       out.push({ iso, dayNum: i + 1, seg: "gz", cityZh: "广州" });
     }

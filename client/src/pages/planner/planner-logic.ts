@@ -54,6 +54,13 @@ import {
   type LoadedPlan,
   type PlanTimeline,
 } from "../../guide/plannerSchedule";
+/* 段/城市单一注册表（2026-12-26 架构改造）：段列表、天数缺省、机场码、
+   日历色块/城市文案全部派生自此，新增段/城市只改 tripRegistry */
+import {
+  AIRPORT_CODE_BY_ZH,
+  SEGMENT_REGISTRY,
+  defaultTripDays,
+} from "../../guide/tripRegistry";
 
 /* ---------------- 类型 ---------------- */
 interface ClassicSource { title: string; url: string; author?: string; date?: string; excerpt?: string; commentExcerpt?: string; verdict?: string; readNote?: string }
@@ -603,17 +610,13 @@ function updateAll(){renderCalendar();renderTrip();cachePlannerLocal()}
 interface TripSegDef { id: string; label: string; sub: string; mode: string; note: string; cta?: boolean }
 const TRIP_ANCHOR = "2026-11-29";   /* 中间段起始日（11/28 为去程航班日） */
 const TRIP_MIDDLE_DAYS = 34;        /* 11/29–1/1 共 34 天（2026-10-13 订正：旧值 36 是 9-29 旧行程回程 1/3 的残留，与现行 1/1 回程对不上，页面曾误报「还差 2 天」） */
-const TRIP_SEGS: TripSegDef[] = [
-  { id:"beijing1", label:"北京", sub:"陪父亲＋倒时差（带娃）", mode:"🏠 家庭", note:"11/28落地北京；末段飞新加坡（日期随天数自动算）" },
-  { id:"singapore", label:"新加坡", sub:"亲子段（2大1小＋岳父母）", mode:"👨‍👩‍👧 亲子慢节奏", note:"每天最多 2 个大点，中午留午睡" },
-  { id:"couple", label:"夫妻东南亚", sub:"", mode:"⚡ 特种兵", note:"岳父母带娃回西安，你俩继续东南亚", cta:true },
-  /* 2026-10-13 用户改行程：东南亚结束从曼谷分开走——你一人飞北京陪父亲，老婆一人飞西安住下，
-     两边同住到分开行动最后一天，你坐高铁去西安汇合，再全家一起飞首尔。旧「夫妻一起回西安→你一人再飞北京」的串联两段合并为一段「分开行动」。 */
-  { id:"split", label:"分开行动", sub:"你→北京 · 老婆→西安", mode:"🏠 家庭", note:"从曼谷分开：你飞北京、老婆一人飞西安（Dylan 已在西安跟姥姥姥爷住）；最后一天你坐高铁去西安，跟他们汇合" },
-  /* 回程（2026-10-13 用户改，取代 10-02 的分两路飞首尔）：你先坐高铁 北京→西安汇合，全家再一起西安→首尔；首尔住 2 晚后三人一起飞西雅图 */
-  { id:"seoul", label:"首尔", sub:"西安→首尔 · 住2晚", mode:"🏠 家庭", note:"12-30 全家从西安一起飞首尔，住 12-30、12-31 两晚；1-1 晚三人一起飞西雅图（AS120 已出票）" },
-];
-let tripDays: Record<string, number> = { beijing1:8, singapore:5, couple:8, split:10, seoul:3 }; /* 缺省与云端现行规划一致（2026-10-13 对齐 schedule：北京 8 天 11/29–12/6、首尔 3 天 2 晚） */
+/* 段列表派生自 tripRegistry SEGMENT_REGISTRY（2026-12-26 架构改造）：
+   含广州段（12-28–01-01 全家汇合）与首尔段（0 天，只转机不住宿）。
+   段文案/顺序/缺省天数改注册表一处，本文件自动跟上。 */
+const TRIP_SEGS: TripSegDef[] = SEGMENT_REGISTRY.map((s) => ({
+  id: s.id, label: s.label, sub: s.sub, mode: s.mode, note: s.note, cta: s.cta,
+}));
+let tripDays: Record<string, number> = defaultTripDays(); /* 缺省=现行规划（注册表 defaultDays，合计 34 天），云端加载后以云端为准 */
 /* 全站日期单一事实源（2026-10-13 用户裁决）：云端规划里存好的时间线。
    加载后 tripRanges/wzRanges 直接读它，不再各自按段天数推导；
    用户在页面上改了天数（与时间线的 source 快照对不上）才回退现场推导，
@@ -622,10 +625,11 @@ let loadedTimeline: PlanTimeline | null = null;
 function timelineActive(): boolean {
   const tl = loadedTimeline;
   if (!tl?.days || !tl.source?.trip) return false;
-  const st = tl.source.trip;
-  if ((tripDays["beijing1"] || 0) !== st.beijing1 || (tripDays["singapore"] || 0) !== st.singapore ||
-      (tripDays["couple"] || 0) !== st.couple || (tripDays["split"] || 0) !== st.split ||
-      (tripDays["seoul"] || 0) !== st.seoul) return false;
+  const st = tl.source.trip as Record<string, number | undefined>;
+  /* 按注册表段逐段比对；旧时间线没有 guangzhou 键按 0 处理 */
+  for (const s of SEGMENT_REGISTRY) {
+    if ((tripDays[s.id] || 0) !== (st[s.id] ?? 0)) return false;
+  }
   const order = wz.order.filter((c) => wz.cities.includes(c));
   const so = tl.source.wzOrder || [];
   if (order.length !== so.length || order.some((c, i) => c !== so[i])) return false;
@@ -645,7 +649,7 @@ function cityNeed(city: string): {hotel:boolean;restaurant:boolean}{
   };
 }
 /* 夫妻东南亚段城市顺序统一用 wz.order（向导里可调）；最后一段飞西安的航班跟着末城动态变 */
-const CITY_AIRPORT: Record<string,string> = { "普吉":"HKT", "清迈":"CNX", "曼谷":"BKK", "槟城":"PEN", "吉隆坡":"KUL", "胡志明市":"SGN", "富国岛":"PQC", "新加坡":"SIN", "北京":"PEK", "西安":"XIY", "首尔":"ICN", "西雅图":"SEA" };
+const CITY_AIRPORT: Record<string,string> = AIRPORT_CODE_BY_ZH; /* 注册表派生，含广州 CAN */
 /* 机场代码 → 中文城市（地图联动用：航班卡按代码反查两端城市） */
 const CODE_TO_ZH: Record<string,string> = Object.fromEntries(Object.entries(CITY_AIRPORT).map(([zh,code])=>[code,zh]));
 function coupleLastCity(){ const a=wz.order.filter(c=>wz.cities.includes(c)); return a[a.length-1] || "曼谷"; }
@@ -691,14 +695,14 @@ function transitionRailFeasible(t: TripTransition): boolean{
   });
 }
 function legMode(after: string): "flight"|"rail"{
-  const t=TRIP_TRANSITIONS.find(x=>x.after===after);
+  const t=tripTransitions().find(x=>x.after===after);
   if(legModes[after]) return t && transitionRailFeasible(t) ? legModes[after] : "flight";
   return t?.noFlight ? "rail" : "flight";
 }
 /* 日历上某个转场日（= 目的段第一天）的转场方式：按目的段反查出发段 */
 function transferModeForDate(date: string): "flight"|"rail"{
   const ranges=tripRanges();
-  for(const t of TRIP_TRANSITIONS){ if(ranges[t.before]&&ranges[t.before].from===date) return legMode(t.after); }
+  for(const t of tripTransitions()){ if(ranges[t.before]&&ranges[t.before].from===date) return legMode(t.after); }
   return "flight";
 }
 function tripTotal(){ return TRIP_SEGS.reduce((a,s)=>a+(tripDays[s.id]||0),0); }
@@ -711,11 +715,28 @@ function tripRanges(){
       if(iso<r.from) r.from=iso;
       if(iso>r.to) r.to=iso;
     }
-    if(out["beijing1"]&&out["singapore"]&&out["couple"]&&out["split"]&&out["seoul"]) return out;
+    /* 有天数的段都必须在时间线里有边界（0 天段如首尔只转机不在逐日表里，正常） */
+    if(TRIP_SEGS.every(s=>(tripDays[s.id]||0)===0||out[s.id])) return out;
   }
   const out: Record<string,{from:string;to:string}> = {}; let cur = TRIP_ANCHOR;
   for(const s of TRIP_SEGS){ const d=tripDays[s.id]||0; const from=cur; const to=addDays(cur,d-1); out[s.id]={from,to}; cur=addDays(cur,d); }
   return out;
+}
+/* 回程两腿（→首尔转机/住宿 + 首尔→西雅图）的代码与日期，统一口径：
+   有广州段：广州→首尔（首尔 0 天时转机日=广州末日、ICN-SEA 同日）；
+   无广州段（旧模型）：西安→首尔（首尔段首日）→西雅图（首尔段末日）。
+   与 plannerSchedule buildPlanTimeline 的 legs 生成同规则。 */
+function returnLegInfo(ranges: Record<string,{from:string;to:string}>){
+  const gz=tripDays["guangzhou"]||0, se=tripDays["seoul"]||0;
+  if(gz>0&&ranges["guangzhou"]){
+    return { toSeoulCode:"CAN-ICN", toSeoulLabel:"广州→首尔", toSeoulInTransitions:false,
+      toSeoulDate: se>0&&ranges["seoul"]?ranges["seoul"].from:ranges["guangzhou"].to,
+      seaDate: se>0&&ranges["seoul"]?ranges["seoul"].to:ranges["guangzhou"].to };
+  }
+  /* 旧模型西安→首尔已在转场表里，日历类消费方不要重复加腿 */
+  return { toSeoulCode:"XIY-ICN", toSeoulLabel:"西安→首尔", toSeoulInTransitions:true,
+    toSeoulDate: se>0&&ranges["seoul"]?ranges["seoul"].from:(ranges["split"]?.to||""),
+    seaDate: se>0&&ranges["seoul"]?ranges["seoul"].to:(ranges["split"]?.to||"") };
 }
 /* 大行程航班日（日历上标出坐飞机的那几天）。
    2026-10-13 用户口径修正：转场航班日 = 到达段的第一天（当天落地、当晚睡在到达城市），
@@ -724,10 +745,12 @@ function tripRanges(){
 function bigTripFlightDates(): Set<string>{
   const ranges=tripRanges(), dates=new Set<string>();
   dates.add("2026-11-28"); /* 去程：西雅图→北京 */
-  for(const t of TRIP_TRANSITIONS){
+  for(const t of tripTransitions()){
     if(legMode(t.after)==="flight"&&ranges[t.before]) dates.add(ranges[t.before].from);
   }
-  if(ranges["seoul"]) dates.add(ranges["seoul"].to); /* 首尔→西雅图 AS120 01-01 晚飞 */
+  const ret=returnLegInfo(ranges);
+  if(ret.toSeoulDate) dates.add(ret.toSeoulDate); /* →首尔转机日 */
+  if(ret.seaDate) dates.add(ret.seaDate); /* 首尔→西雅图 AS120 01-01 晚飞 */
   return dates;
 }
 /* 航班时刻解析（12h/24h 兼容） */
@@ -796,7 +819,7 @@ function planeNightDates(): Set<string>{
   /* 去程与各转场（与大行程转场行同口径解析动态航段代码） */
   addLeg("SEA-PEK","2026-11-28");
   const rc=(returnCity||"PEK") as Exclude<ReturnCityCode,"">;
-  for(const t of TRIP_TRANSITIONS){
+  for(const t of tripTransitions()){
     if(legMode(t.after)!=="flight") continue;
     const date=ranges[t.before]?.from; if(!date) continue;
     for(const l of t.legs){
@@ -809,8 +832,10 @@ function planeNightDates(): Set<string>{
     const code=`${CITY_AIRPORT[leg.from]||""}-${CITY_AIRPORT[leg.to]||""}`;
     if(code.length>1) addLeg(code, leg.date);
   }
-  /* 回程首尔→西雅图 */
-  if(ranges["seoul"]) addLeg("ICN-SEA", ranges["seoul"].to);
+  /* 回程：→首尔（广州转机或西安直飞）＋首尔→西雅图 */
+  const ret=returnLegInfo(ranges);
+  if(ret.toSeoulDate&&!ret.toSeoulInTransitions) addLeg(ret.toSeoulCode, ret.toSeoulDate);
+  if(ret.seaDate) addLeg("ICN-SEA", ret.seaDate);
   return out;
 }
 /* 日历逐腿事件（2026-10-13 用户）：同一天有两班航班时，每条腿在日历格里单独一行标注——
@@ -846,7 +871,7 @@ function calDayLegs(): Record<string, CalDayLeg[]> {
   /* 去程 */
   flight("SEA-PEK", "西雅图→北京", "2026-11-28");
   /* 大行程转场：日期 = 到达段第一天；选了高铁的转场整段按 🚄 记 */
-  for (const t of TRIP_TRANSITIONS) {
+  for (const t of tripTransitions()) {
     const date = ranges[t.before]?.from;
     if (date) {
       const mode = legMode(t.after);
@@ -867,9 +892,10 @@ function calDayLegs(): Record<string, CalDayLeg[]> {
     const code = `${CITY_AIRPORT[leg.from] || ""}-${CITY_AIRPORT[leg.to] || ""}`;
     if (code.length > 1) flight(code, `${leg.from}→${leg.to}`, leg.date);
   }
-  /* 回程首尔→西雅图 */
-  const sl = ranges["seoul"];
-  if (sl) flight("ICN-SEA", "首尔→西雅图", sl.to);
+  /* 回程：→首尔（广州转机或西安直飞）＋首尔→西雅图 */
+  const ret = returnLegInfo(ranges);
+  if (ret.toSeoulDate && !ret.toSeoulInTransitions) flight(ret.toSeoulCode, ret.toSeoulLabel, ret.toSeoulDate);
+  if (ret.seaDate) flight("ICN-SEA", "首尔→西雅图", ret.seaDate);
   return out;
 }
 interface FlightDbFlight { airline: string; flight: string|null; dep: string; arr: string; duration: string; price_usd?: number|null; business_price_usd?: number|null; via?: string }
@@ -928,9 +954,15 @@ rebuildTripFlights();
    未初始化的 wz 抛错、init 崩掉、整页白屏（从预订页返回规划页必现，刷新则无事）。
    未就绪时只重建航班数据（首屏渲染自会用到），就绪后才允许回调触发重渲染。 */
 const offFlightDb = onDataset('flight_db', () => { rebuildTripFlights(); if (plannerReady) wzRender(); });
-/* 段间转场航班：在 after 段之后、before 段之前插入一行；legs 的 key = "<航段代码>|<转场日期ISO>"（例 "PEK-SIN|2026-12-12"） */
+/* 段间转场航班：在 after 段之后、before 段之前插入一行；legs 的 key = "<航段代码>|<转场日期ISO>"（例 "PEK-SIN|2026-12-12"）。
+   2026-12-26 架构改造：转场表按当前段天数动态生成——有广州段时分开行动后
+   两路飞广州汇合（回程广州→首尔转机在回程卡里）；无广州段（旧模型）保留
+   高铁去西安汇合＋西安→首尔。广州→首尔/首尔→西雅图不进转场表（首尔 0 天时
+   没有「首尔段首日」可挂），统一走 returnLegInfo + 回程卡。 */
 interface TripTransition { after: string; before: string; title: string; legs: { code: string; label: string }[]; note?: string; noFlight?: boolean; noModeChoice?: boolean; railPreLeg?: { fromZh: string; toZh: string; label: string } }
-const TRIP_TRANSITIONS: TripTransition[] = [
+function tripTransitions(): TripTransition[] {
+  const hasGuangzhou = (tripDays["guangzhou"] || 0) > 0;
+  return [
   { after:"beijing1", before:"singapore", title:"北京→新加坡（2大1小）＋ 西安→新加坡（岳父母2人）",
     legs:[{code:"PEK-SIN",label:"北京→新加坡"},{code:"XIY-SIN",label:"西安→新加坡"}] },
   { after:"singapore", before:"couple", title:"__SIN_FIRST__（2人）＋ 新加坡→西安（岳父母带娃 2大1小）",
@@ -938,15 +970,20 @@ const TRIP_TRANSITIONS: TripTransition[] = [
   /* 2026-10-13 用户改行程：东南亚结束从末城分开走——你一人飞北京、老婆一人飞西安，
      不再有「夫妻一起回西安、你再转北京」的串联段，旧 couple→xian 与 xian→beijing3（高铁）两条转场一并废除。 */
   { after:"couple", before:"split", title:"__COUPLE_SPLIT__（分开行动）", noModeChoice:true,
-    note:"从东南亚末城分开：你飞北京陪父亲，老婆一人飞西安；分开行动最后一天你坐高铁去西安汇合，第二天全家一起飞首尔。",
+    note: hasGuangzhou
+      ? "从东南亚末城分开：你飞北京陪父亲，老婆一人飞西安；分开行动结束后两路同日飞广州汇合。"
+      : "从东南亚末城分开：你飞北京陪父亲，老婆一人飞西安；分开行动最后一天你坐高铁去西安汇合，第二天全家一起飞首尔。",
     legs:[{code:"__COUPLE_PEK_CODE__",label:"__COUPLE_PEK_LABEL__（你一人）"},{code:"__COUPLE_XIY_CODE__",label:"__COUPLE_XIY_LABEL__（老婆一人）"}] },
-  /* 2026-10-13 用户改回程：不再分两路飞首尔——你在分开行动最后一天坐高铁 北京→西安
-     跟老婆孩子汇合（他们行李多、要帮忙拿），第二天全家一起西安→首尔。 */
-  { after:"split", before:"seoul", title:"西安→首尔（全家一起）", noModeChoice:true,
-    note:"你在分开行动最后一天坐高铁 北京→西安，跟老婆孩子汇合；第二天全家一起飞首尔。",
-    railPreLeg:{ fromZh:"北京", toZh:"西安", label:"北京 → 西安（你一人 · 高铁汇合）" },
-    legs:[{code:"XIY-ICN",label:"西安→首尔（全家 2大1小）"}] },
-];
+  ...(hasGuangzhou
+    ? [{ after:"split", before:"guangzhou", title:"北京→广州（你＋母亲）＋ 西安→广州（老婆＋Dylan＋岳母）", noModeChoice:true,
+        note:"分开行动结束两路同日飞广州汇合（12-28 北京组 CA1379、西安组 HU7857 已选定待订）；广州住 4 晚，01-01 广州飞首尔转机回西雅图，首尔不住宿。",
+        legs:[{code:"PEK-CAN",label:"北京→广州（你＋母亲）"},{code:"XIY-CAN",label:"西安→广州（老婆＋Dylan＋岳母）"}] } as TripTransition]
+    : [{ after:"split", before:"seoul", title:"西安→首尔（全家一起）", noModeChoice:true,
+        note:"你在分开行动最后一天坐高铁 北京→西安，跟老婆孩子汇合；第二天全家一起飞首尔。",
+        railPreLeg:{ fromZh:"北京", toZh:"西安", label:"北京 → 西安（你一人 · 高铁汇合）" },
+        legs:[{code:"XIY-ICN",label:"西安→首尔（全家 2大1小）"}] } as TripTransition]),
+  ];
+}
 /* 航司英文名→中文名（2026-09-28 用户：回西雅图三段航班信息中文显示） */
 const AIRLINE_CN: Record<string,string> = {
   "United": "美联航", "Delta": "达美航空", "American Airlines": "美国航空", "American": "美国航空",
@@ -964,7 +1001,7 @@ const AIRLINE_CN: Record<string,string> = {
 /* 回西雅图航段代码（2026-10-13 用户改回程：分开行动最后一天你坐高铁 北京→西安汇合，
    全家一起 XIY-ICN、ICN-SEA；旧「你一人 PEK-ICN、老婆带娃 XIY-ICN 分两路飞首尔」已废除，
    现行转场中不存在 PEK-ICN 航段，故不列入本集合） */
-const RETURN_SEA_CODES = new Set(["XIY-ICN", "ICN-SEA"]);
+const RETURN_SEA_CODES = new Set(["XIY-ICN", "CAN-ICN", "ICN-SEA"]);
 /* 时长转中文：16h25m → 16小时25分 */
 function durationCn(d: string): string {
   if(!d) return "";
@@ -1070,22 +1107,29 @@ function tripFlightCard(key: string, label: string){
     <ul class="tfi-flights">${rows}</ul>
     ${d.queriedAt?`<div class="tfi-src">Google Flights ${d.queriedAt} 实查 · 非实时价，出票前重查</div>`:""}${onestopHtml}`);
 }
-/* 回西雅图卡片：2026-10-13 用户改回程——你先高铁 北京→西安汇合，全家一起西安→首尔，
-   首尔住 2 晚后三人一起飞西雅图；本卡只讲首尔→西雅图，西安→首尔段在上面的转场行里 */
+/* 回西雅图卡片：有广州段时 01-01 广州→首尔转机接 AS120（首尔不住宿），
+   本卡含广州→首尔＋首尔→西雅图两腿；无广州段（旧模型）西安→首尔在转场行里，
+   本卡只讲首尔→西雅图。日期统一走 returnLegInfo。 */
 function renderReturnCard(ranges: Record<string,{from:string;to:string}>){
-  const lastDay=ranges["seoul"].to, nextDay=addDays(lastDay,1);
-  const choice=tripFlyChoice("return");
-  const flyDate=choice==="last"?lastDay:nextDay;
+  const ret=returnLegInfo(ranges);
+  const flyDate=ret.seaDate;
+  const hasGuangzhou=(tripDays["guangzhou"]||0)>0;
+  const toSeoulCard=hasGuangzhou&&ret.toSeoulDate
+    ? `<div class="micro" style="margin-top:10px"><b>✈️ 广州 → 首尔（转机）</b> · ${dateLabel(ret.toSeoulDate)} 起飞 · 一家三口（母亲同日回北京、岳母去向待定）</div>
+      <div class="trip-flightinfo">${tripFlightCard(`CAN-ICN|${ret.toSeoulDate}`,`广州 → 首尔`)}</div>` : "";
   const returnCards=tripFlightCard(`ICN-SEA|${flyDate}`,`首尔 → 西雅图`);
   return `<div class="card trip-seg">
     <div class="trip-seg-head">
-      <div class="trip-seg-title">✈️ 回西雅图 <span class="trip-seg-sub">· ${dateLabel(flyDate)} 首尔 → 西雅图</span></div>
-      <div class="micro trip-flydays">起飞日：${dateLabel(lastDay)}（按排定日期）
+      <div class="trip-seg-title">✈️ 回西雅图 <span class="trip-seg-sub">· ${dateLabel(flyDate)} ${hasGuangzhou?"广州 → 首尔转机 → 西雅图":"首尔 → 西雅图"}</span></div>
+      <div class="micro trip-flydays">起飞日：${dateLabel(flyDate)}（按排定日期）
       </div>
-      <p class="micro">西安 → 首尔段的航班卡在上面的转场行里（你先坐高铁到西安跟老婆孩子汇合）；首尔住 2 晚，当地怎么玩见「旅行研究 · 首尔」。</p>
+      <p class="micro">${hasGuangzhou
+        ? "首尔住宿已取消：广州白天飞仁川转机、同晚 AS120 回西雅图（已出票）；母亲同日广州飞回北京。"
+        : "西安 → 首尔段的航班卡在上面的转场行里（你先坐高铁到西安跟老婆孩子汇合）；首尔住宿天数见上面首尔段。"}</p>
+      ${toSeoulCard}
       <div class="micro" style="margin-top:10px"><b>✈️ 首尔 → 西雅图</b> · ${dateLabel(flyDate)} 起飞 · 2大1小整单价（USD，Google Flights 实查）</div>
       <div class="trip-flightinfo">${returnCards}</div>
-      <p class="micro">航班库正在按新行程查西安→首尔、首尔→西雅图的实查价；上面天数凑满后，这里会自动出价对比。</p>
+      <p class="micro">航班库正在按新行程查${hasGuangzhou?"广州→首尔":"西安→首尔"}、首尔→西雅图的实查价；上面天数凑满后，这里会自动出价对比。</p>
     </div>
   </div>`;
 }
@@ -1101,7 +1145,8 @@ function needChipsForSeg(segId: string): string{
   if(segId==="beijing1") return needChips("北京","你+一家");
   if(segId==="singapore") return needChips("新加坡");
   if(segId==="split") return needChips("北京","你")+needChips("西安","老婆+Dylan");
-  if(segId==="seoul") return needChips("首尔");
+  if(segId==="guangzhou") return needChips("广州");
+  if(segId==="seoul") return (tripDays["seoul"]||0)>0 ? needChips("首尔") : ""; /* 0 天只转机，不安排订酒店/餐厅 */
   return ""; /* 夫妻东南亚各城的开关在下面每城一行里逐个设置 */
 }
 /* 段卡聚焦（2026-10-13 用户：点卡本身=看这一段包含的航班，按段范围取腿、
@@ -1113,9 +1158,14 @@ function segFocusLegs(key: string): { legs: { from: string; to: string }[]; titl
   /* 夫妻东南亚（2026-10-16 用户：点这段要把东南亚几个航班串起来显示，此前没给
      这段配聚焦腿、点了没反应）：新加坡→首城 + 段内逐城转场，整段串起来 */
   if (key === "couple") return { legs: [zh(singaporeToFirstCityLeg().code), ...wzLegs().map(l => ({ from: l.from, to: l.to }))], title: "夫妻东南亚这一段的航班" };
+  if (key === "guangzhou") return { legs: [zh("PEK-CAN"), zh("XIY-CAN"), zh("CAN-ICN")], title: "广州这一段包含的航班" };
   if (key === "seoul") return { legs: [zh("ICN-SEA")], title: "首尔这一段包含的航班" };
-  if (key === "split-you") return { legs: [zh(thailandToBeijingLeg().code), { from: "北京", to: "西安" }], title: "你这一路（飞北京 + 高铁汇合）" };
-  if (key === "split-wife") return { legs: [zh(thailandToXianLeg().code), zh("XIY-ICN")], title: "老婆这一路" };
+  if (key === "split-you") return (tripDays["guangzhou"]||0)>0
+    ? { legs: [zh(thailandToBeijingLeg().code), zh("PEK-CAN")], title: "你这一路（飞北京 + 飞广州汇合）" }
+    : { legs: [zh(thailandToBeijingLeg().code), { from: "北京", to: "西安" }], title: "你这一路（飞北京 + 高铁汇合）" };
+  if (key === "split-wife") return (tripDays["guangzhou"]||0)>0
+    ? { legs: [zh(thailandToXianLeg().code), zh("XIY-CAN")], title: "老婆这一路（飞西安 + 飞广州汇合）" }
+    : { legs: [zh(thailandToXianLeg().code), zh("XIY-ICN")], title: "老婆这一路" };
   return null;
 }
 function dispatchSegFocus(key: string) {
@@ -1140,8 +1190,8 @@ function renderTrip(){
   /* 2026-10-03 用户：时间线视觉层级加强——当前段高亮。今天落在某段日期内则标"进行中"，
      出发前则第一段标"下一段"，全部结束后不标。 */
   const todayIso=(()=>{const t=new Date();return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`;})();
-  const nowId=(()=>{for(const s of TRIP_SEGS){const r=ranges[s.id];if(r&&todayIso>=r.from&&todayIso<=r.to)return s.id;}return "";})();
-  const nextId=nowId?"":(()=>{for(const s of TRIP_SEGS){const r=ranges[s.id];if(r&&todayIso<r.from)return s.id;}return "";})();
+  const nowId=(()=>{for(const s of TRIP_SEGS){const r=ranges[s.id];if(r&&(tripDays[s.id]||0)>0&&todayIso>=r.from&&todayIso<=r.to)return s.id;}return "";})();
+  const nextId=nowId?"":(()=>{for(const s of TRIP_SEGS){const r=ranges[s.id];if(r&&(tripDays[s.id]||0)>0&&todayIso<r.from)return s.id;}return "";})();
   const segCard=(s: TripSegDef, extra="")=>{
     const r=ranges[s.id], d=tripDays[s.id]||0;
     const isNow=s.id===nowId, isNext=s.id===nextId;
@@ -1151,13 +1201,16 @@ function renderTrip(){
     /* 统一交互模型（2026-10-13 用户定稿）：不要单独的「在地图上看」按钮——点段卡本身
        就在地图上显示这一段包含的航班（按段范围，不是全程关联）；按钮（步进器/需求
        开关）只改数据、不触发地图（委托里有守卫）。分开行动段不整卡触发，卡内两行按人触发。 */
-    const segFocusAttr = (s.id==="beijing1"||s.id==="singapore"||s.id==="couple"||s.id==="seoul") ? ` data-segfocus="${s.id}"` : "";
+    const segFocusAttr = (s.id==="beijing1"||s.id==="singapore"||s.id==="couple"||s.id==="guangzhou"||s.id==="seoul") ? ` data-segfocus="${s.id}"` : "";
+    const hasGuangzhou=(tripDays["guangzhou"]||0)>0;
     return `<div class="card trip-seg"${segFocusAttr}>
       <div class="trip-seg-head">
         <div class="trip-seg-title">${s.label}${isNow?`<span class="trip-seg-nowbadge">📍 进行中</span>`:isNext?`<span class="trip-seg-nextbadge">➡️ 下一段</span>`:""} <span class="trip-seg-sub">· ${coupleSub}</span></div>
-        <div class="trip-seg-dates">📅 ${dateLabel(r.from)} – ${dateLabel(r.to)}<span class="trip-seg-days">共 ${d} 天</span></div>
+        <div class="trip-seg-dates">${d>0&&r?`📅 ${dateLabel(r.from)} – ${dateLabel(r.to)}<span class="trip-seg-days">共 ${d} 天</span>`:`<span class="trip-seg-days">已取消住宿 · 0 天（只转机）</span>`}</div>
         <div class="trip-seg-meta">${s.mode} · ${s.note}</div>
-        ${s.id==="split"?`<div class="trip-split-lines"><p class="micro map-act" data-segfocus="split-you" role="button" tabindex="0" title="点击看你这一路的航班">🧑 你：${coupleLastCity()} → 北京（陪父亲），最后一天坐高铁去西安汇合 🗺️</p><p class="micro map-act" data-segfocus="split-wife" role="button" tabindex="0" title="点击看老婆这一路的航班">👩 老婆：${coupleLastCity()} → 西安（住下，跟 Dylan 和姥姥姥爷汇合），之后全家一起 西安 → 首尔 🗺️</p><p class="micro">两边同住这 ${d} 天；最后一天你坐高铁去西安汇合，第二天全家一起飞首尔（见下面回程转场）。</p></div>`:""}
+        ${s.id==="split"?(hasGuangzhou
+          ?`<div class="trip-split-lines"><p class="micro map-act" data-segfocus="split-you" role="button" tabindex="0" title="点击看你这一路的航班">🧑 你：${coupleLastCity()} → 北京（陪父亲），分开行动结束飞广州汇合 🗺️</p><p class="micro map-act" data-segfocus="split-wife" role="button" tabindex="0" title="点击看老婆这一路的航班">👩 老婆：${coupleLastCity()} → 西安（住下，跟 Dylan 和姥姥姥爷汇合），之后飞广州汇合 🗺️</p><p class="micro">两边同住这 ${d} 天；结束当天两路同日飞广州（见下面转场），广州住 4 晚后 01-01 飞首尔转机回西雅图。</p></div>`
+          :`<div class="trip-split-lines"><p class="micro map-act" data-segfocus="split-you" role="button" tabindex="0" title="点击看你这一路的航班">🧑 你：${coupleLastCity()} → 北京（陪父亲），最后一天坐高铁去西安汇合 🗺️</p><p class="micro map-act" data-segfocus="split-wife" role="button" tabindex="0" title="点击看老婆这一路的航班">👩 老婆：${coupleLastCity()} → 西安（住下，跟 Dylan 和姥姥姥爷汇合），之后全家一起 西安 → 首尔 🗺️</p><p class="micro">两边同住这 ${d} 天；最后一天你坐高铁去西安汇合，第二天全家一起飞首尔（见下面回程转场）。</p></div>`):""}
       </div>
       ${extra}
     </div>`;
@@ -1183,7 +1236,7 @@ function renderTrip(){
     /* 2026-10-13 统一骨架：东南亚城市链收进夫妻段卡片内部（与其他段卡同结构），弹窗仍挂在卡外（fixed 遮罩） */
     const segHtml = segCard(s, s.id==="couple" ? coupleSummaryHtml() : "");
     const innerHtml = s.id==="couple" ? segHtml+coupleInnerLegsHtml()+coupleModalHtml() : segHtml;
-    const t=TRIP_TRANSITIONS.find(x=>x.after===s.id);
+    const t=tripTransitions().find(x=>x.after===s.id);
     /* 统一设置表（2026-10-16 用户：要选的地方排布太乱——天数/预订安排/转场方式
        全部收进同一张对齐的设置表：固定标签列 + 控件行，逐段同格式）。
        转场方式只在真有高铁时给切换按钮；没有高铁的段只显示「✈️ 飞机」纯文本。 */
@@ -1249,13 +1302,15 @@ function renderTrip(){
     <div class="trip-flightinfo">${tripFlightCard("SEA-PEK|2026-11-28","西雅图 → 北京")}</div>
     ${parts.join("\n    ")}
     ${renderReturnCard(ranges)}
-    <p class="micro trip-summary" role="status">已分配 <b>${total}</b> / ${TRIP_MIDDLE_DAYS} 天（北京→新加坡→夫妻东南亚→分开行动（你北京／老婆一人西安）→高铁汇合后一起去首尔（住2晚）→西雅图）</p>
+    <p class="micro trip-summary" role="status">已分配 <b>${total}</b> / ${TRIP_MIDDLE_DAYS} 天（北京→新加坡→夫妻东南亚→分开行动（你北京／老婆一人西安）→${(tripDays["guangzhou"]||0)>0?"两路飞广州汇合（住4晚）→01-01 广州飞首尔转机":"高铁汇合后一起去首尔"}→西雅图）</p>
     ${ok?"":`<p class="micro" role="alert">⚠️ <span class="mismatch">${total<TRIP_MIDDLE_DAYS?`还差 <b>${TRIP_MIDDLE_DAYS-total}</b> 天`:`多了 <b>${total-TRIP_MIDDLE_DAYS}</b> 天`}</span>：11/29–1/1 共 ${TRIP_MIDDLE_DAYS} 天，建议用上面各段的 ＋ / － 凑满；当前为草稿，也可以先保存。</p>`}
     <p class="micro" id="tripSaveNote" role="status" aria-live="polite"></p>
     <div class="wz-nav"><span class="micro">改天数后点保存，同步到云端</span><button class="primary" id="tripSave">💾 保存大行程</button></div>`;
   body.querySelectorAll("[data-tripday]").forEach(b=>(b as HTMLElement).onclick=()=>{
     const [id,dd]=((b as HTMLElement).dataset.tripday||"").split("|");
-    tripDays[id]=Math.min(20,Math.max(1,(tripDays[id]||1)+Number(dd)));
+    /* allowZero 段（广州/首尔）可调到 0 天=取消该段住宿，其余段最少 1 天 */
+    const minDays=SEGMENT_REGISTRY.find(s=>s.id===id)?.allowZero?0:1;
+    tripDays[id]=Math.min(20,Math.max(minDays,(tripDays[id]||0)+Number(dd)));
     syncWzStart(); /* 大行程天数一变，东南亚段日期锚点立即跟上，不许两处各选一次 */
     renderTrip(); cachePlannerLocal();
   });
@@ -1331,10 +1386,14 @@ function buildMergedSchedule(){
   const sg=tripRanges().singapore;
   if(sg){ for(let d=sg.from; d<=sg.to; d=addDays(d,1)){ schedule[d]={city:"新加坡",mode:"family"}; } }
   for(const r of wzRanges()){ for(let d=r.from; d<=r.to; d=addDays(d,1)){ schedule[d]={city:r.city,mode:r.mode}; } }
-  /* 2026-10-03：回程首尔段（国外城市）也要上日历，否则航班日标了也落在网格外看不见；
-   * 国内城市（北京/西安）按用户要求不管，不上日历 */
-  const sl=tripRanges().seoul;
-  if(sl){ for(let d=sl.from; d<=sl.to; d=addDays(d,1)){ schedule[d]={city:"首尔",mode:"family"}; } }
+  /* 广州全家段 + 回程首尔段也要上日历/schedule（预订页城市段、行程页日卡靠它），
+   * 否则航班日标了也落在网格外看不见；北京/西安按用户要求不管，不上 schedule。
+   * 0 天段（首尔只转机）range 的 from>to，循环自然不执行。 */
+  const ranges=tripRanges();
+  const gz=ranges.guangzhou;
+  if(gz&&(tripDays["guangzhou"]||0)>0){ for(let d=gz.from; d<=gz.to; d=addDays(d,1)){ schedule[d]={city:"广州",mode:"family"}; } }
+  const sl=ranges.seoul;
+  if(sl&&(tripDays["seoul"]||0)>0){ for(let d=sl.from; d<=sl.to; d=addDays(d,1)){ schedule[d]={city:"首尔",mode:"family"}; } }
   return {schedule, start: sg?sg.from:wz.start};
 }
 function syncStartDateInput(){ const sd=S.getElementById("startDate") as HTMLInputElement|null; if(sd) sd.value=state.start; }
@@ -1513,8 +1572,9 @@ function wzUnifiedCalendar(){
   const seaRows=wzRanges();
   /* 建立日期→城市映射：先按大行程段，再用东南亚段城市覆盖 couple 段 */
   const dayCity: Record<string,{seg:string;label:string;city:string}> = {};
-  const segColor: Record<string,string> = { beijing1:"#3b82f6", singapore:"#22c55e", couple:"#f59e0b", split:"#8b5cf6", seoul:"#ec4899", outbound:"#0ea5e9" };
-  const segCity: Record<string,string> = { beijing1:"北京", singapore:"新加坡", split:"北京/西安", seoul:"首尔" };
+  /* 日历色块/城市文案派生自注册表（广州橙色块自动出现；0 天段不占格） */
+  const segColor: Record<string,string> = { ...Object.fromEntries(SEGMENT_REGISTRY.map(s=>[s.id,s.color])), outbound:"#0ea5e9" };
+  const segCity: Record<string,string> = Object.fromEntries(SEGMENT_REGISTRY.map(s=>[s.id,s.calendarCity]));
   /* 去程 11/28（西雅图→北京）：tripRanges 从 11/29 起算，去程日需单独加入日历，否则看不到 */
   dayCity["2026-11-28"]={ seg:"outbound", label:"去程", city:"西雅图→北京" };
   for(const s of TRIP_SEGS){
@@ -1609,6 +1669,12 @@ function tripTransitionFlightIssues(date: string): DayIssue[] {
       check(`${cityCode[lastCity]}-XIY`, `${lastCity}→西安（老婆一人）`);
     }
   }
+  /* 分开行动→广州汇合：广州段第一天，两路都查 */
+  const gz = ranges["guangzhou"];
+  if(sp && gz && (tripDays["guangzhou"]||0)>0 && date === gz.from){
+    check("PEK-CAN", "北京→广州（你＋母亲）");
+    check("XIY-CAN", "西安→广州（老婆＋Dylan＋岳母）");
+  }
   return out;
 }
 function wzDayIssues(date: string, city: string, legLabel?: string): DayIssue[] {
@@ -1636,26 +1702,36 @@ function wzDayIssues(date: string, city: string, legLabel?: string): DayIssue[] 
    调整入口放日历下方；本 tab 不做任何编辑。 */
 let ordExpandedDay: string | null = null;
 /* 检查确认 tab 的回程摘要（2026-10-02 用户：检查确认里要有去首尔、首尔→西雅图的航班信息和日期；
-   2026-10-13 用户改回程：先高铁 北京→西安汇合，再全家一起飞首尔） */
+   有广州段时：两路飞广州汇合、广州住 4 晚、01-01 广州→首尔转机→西雅图，首尔不住宿） */
 function ordReturnSummary(): string {
   const ranges = tripRanges();
-  const sp = ranges["split"], seoul = ranges["seoul"];
-  if(!sp || !seoul) return "";
-  /* 全家一起去首尔：起飞日 = 首尔段第一天（2026-10-13 口径：当天落地、当晚睡首尔）；
-     你在分开行动最后一天（sp.to）先坐高铁 北京→西安汇合 */
-  const flyDate = seoul.from;
-  const xaCard = tripFlightCard(`XIY-ICN|${flyDate}`, `西安→首尔（全家 2大1小）`);
-  /* 首尔→西雅图：起飞日二选一（seoul最后一天 或 次日） */
-  const seaChoice = tripFlyChoice("return");
-  const seaFlyDate = seaChoice==="last" ? seoul.to : addDays(seoul.to, 1);
-  const seaCard = tripFlightCard(`ICN-SEA|${seaFlyDate}`, `首尔 → 西雅图（2大1小）`);
+  const sp = ranges["split"], gz = ranges["guangzhou"], seoul = ranges["seoul"];
+  if(!sp) return "";
+  const ret = returnLegInfo(ranges);
+  if(!ret.toSeoulDate || !ret.seaDate) return "";
+  const hasGuangzhou = (tripDays["guangzhou"]||0)>0 && !!gz;
+  const toSeoulCard = tripFlightCard(`${ret.toSeoulCode}|${ret.toSeoulDate}`, `${ret.toSeoulLabel}（一家三口）`);
+  const seaCard = tripFlightCard(`ICN-SEA|${ret.seaDate}`, `首尔 → 西雅图（2大1小）`);
+  if(hasGuangzhou){
+    return `<div class="card" style="margin:16px 0">
+    <div class="trip-seg-head"><div class="trip-seg-title">✈️ 回程：两路飞广州汇合 → 广州住4晚 → 首尔转机 → 西雅图</div>
+    <div class="micro">分开行动 ${dateLabel(sp.from)} – ${dateLabel(sp.to)}（你北京／老婆一人西安）；${dateLabel(gz!.from)} 两路同日飞广州汇合，广州 ${dateLabel(gz!.from)} – ${dateLabel(gz!.to)} 住 4 晚；${dateLabel(ret.toSeoulDate)} 广州飞首尔转机、同晚 AS120 回西雅图（首尔不住宿）</div></div>
+    <div style="margin:8px 0"><b>北京 → 广州</b> · 📅 ${dateLabel(gz!.from)} · ✈️ 你＋母亲（CA1379 已选定待订）</div>
+    <div style="margin:8px 0"><b>西安 → 广州</b> · 📅 ${dateLabel(gz!.from)} · ✈️ 老婆＋Dylan＋岳母（HU7857 已选定待订）</div>
+    <div style="margin:8px 0"><b>广州 → 首尔（转机）</b> · 📅 ${dateLabel(ret.toSeoulDate)} 起飞 · 一家三口（母亲同日回北京）
+      <div class="trip-flightinfo" style="margin-top:6px">${toSeoulCard}</div></div>
+    <div style="margin:8px 0"><b>首尔 → 西雅图</b> · 📅 ${dateLabel(ret.seaDate)} 起飞 · 2大1小整单价（USD，Google Flights 实查）
+      <div class="trip-flightinfo" style="margin-top:6px">${seaCard}</div></div>
+  </div>`;
+  }
+  if(!seoul) return "";
   return `<div class="card" style="margin:16px 0">
     <div class="trip-seg-head"><div class="trip-seg-title">✈️ 回程：高铁汇合 → 一起飞首尔 → 西雅图</div>
-    <div class="micro">分开行动 ${dateLabel(sp.from)} – ${dateLabel(sp.to)}（你北京／老婆一人西安）；${dateLabel(sp.to)} 你坐高铁 北京→西安汇合，${dateLabel(flyDate)} 全家一起飞首尔；首尔住 2 晚（${dateLabel(seoul.from)} – ${dateLabel(seoul.to)}）</div></div>
+    <div class="micro">分开行动 ${dateLabel(sp.from)} – ${dateLabel(sp.to)}（你北京／老婆一人西安）；${dateLabel(sp.to)} 你坐高铁 北京→西安汇合，${dateLabel(ret.toSeoulDate)} 全家一起飞首尔；首尔 ${dateLabel(seoul.from)} – ${dateLabel(seoul.to)}</div></div>
     <div style="margin:8px 0"><b>北京 → 西安</b> · 📅 ${dateLabel(sp.to)} · 🚄 高铁 · 你一人（去跟老婆孩子汇合，帮着拿行李）</div>
-    <div style="margin:8px 0"><b>西安 → 首尔</b> · 📅 ${dateLabel(flyDate)} 起飞 · 全家（2大1小）
-      <div class="trip-flightinfo" style="margin-top:6px">${xaCard}</div></div>
-    <div style="margin:8px 0"><b>首尔 → 西雅图</b> · 📅 ${dateLabel(seaFlyDate)} 起飞 · 2大1小整单价（USD，Google Flights 实查）
+    <div style="margin:8px 0"><b>西安 → 首尔</b> · 📅 ${dateLabel(ret.toSeoulDate)} 起飞 · 全家（2大1小）
+      <div class="trip-flightinfo" style="margin-top:6px">${toSeoulCard}</div></div>
+    <div style="margin:8px 0"><b>首尔 → 西雅图</b> · 📅 ${dateLabel(ret.seaDate)} 起飞 · 2大1小整单价（USD，Google Flights 实查）
       <div class="trip-flightinfo" style="margin-top:6px">${seaCard}</div></div>
   </div>`;
 }
@@ -1678,7 +1754,7 @@ function ordAllFlights(): string {
   const sinLeg = singaporeToFirstCityLeg();
   /* 去程 11/28 西雅图→北京（2大1小）：TRIP_TRANSITIONS 里没有去程段，单独加一张卡 */
   pushCard("2026-11-28", "西雅图→北京（去程）", tripFlightCard("SEA-PEK|2026-11-28", "西雅图→北京"));
-  for(const t of TRIP_TRANSITIONS){
+  for(const t of tripTransitions()){
     if(legMode(t.after)==="rail") continue; /* 2026-10-13：高铁转场不列航班卡 */
     const date = ranges[t.before]?.from; /* 转场日 = 到达段第一天（2026-10-13 口径） */
     if(!date) continue;
@@ -1725,7 +1801,7 @@ function flightGapPanel(): string {
   const xiyLeg = thailandToXianLeg();
   const pekLeg = thailandToBeijingLeg();
   const sinLeg = singaporeToFirstCityLeg();
-  for(const t of TRIP_TRANSITIONS){
+  for(const t of tripTransitions()){
     if(legMode(t.after)==="rail") continue;
     const date = ranges[t.before]?.from;
     if(!date) continue;
@@ -1739,12 +1815,11 @@ function flightGapPanel(): string {
     const fc = CITY_AIRPORT[leg.from], tc = CITY_AIRPORT[leg.to];
     if(fc && tc) push(`${fc}-${tc}`, leg.date, `${leg.from}→${leg.to}`);
   }
-  const seoul = ranges["seoul"];
-  if(seoul){
-    push("XIY-ICN", seoul.from, "西安→首尔");
-    const seaChoice = tripFlyChoice("return");
-    push("ICN-SEA", seaChoice==="last" ? seoul.to : addDays(seoul.to, 1), "首尔→西雅图");
-  }
+  /* 回程两腿（广州→首尔转机或西安→首尔 + 首尔→西雅图）；旧模型 XIY-ICN
+     已在转场循环里 push 过，seen 去重 */
+  const ret = returnLegInfo(ranges);
+  push(ret.toSeoulCode, ret.toSeoulDate, ret.toSeoulLabel);
+  push("ICN-SEA", ret.seaDate, "首尔→西雅图");
   const head = `<div class="trip-seg-head"><div class="trip-seg-title">🧭 航班数据完整性</div>
     <div class="micro">按当前行程自动比对航班库：缺的、过期的统一列在这里。定时任务每小时扫同一口径的缺口清单自动补查/刷新，行程改了清单自动跟着变；前后 ±1 天备选日期由后台清单一并覆盖。</div></div>`;
   if(getDatasetStatus("flight_db")==="error"){
@@ -1774,11 +1849,7 @@ function renderOrderTab(){
   const body = el("orderBody");
   body.innerHTML = `
     <div class="wz-unical-legend" style="margin-bottom:10px">
-      <span><i class="wz-segdot" style="background:#3b82f6"></i>北京</span>
-      <span><i class="wz-segdot" style="background:#22c55e"></i>新加坡</span>
-      <span><i class="wz-segdot" style="background:#f59e0b"></i>东南亚段</span>
-      <span><i class="wz-segdot" style="background:#8b5cf6"></i>分开行动（北京/西安）</span>
-      <span><i class="wz-segdot" style="background:#ec4899"></i>首尔/回程</span>
+      ${SEGMENT_REGISTRY.filter(s=>(tripDays[s.id]||0)>0).map(s=>`<span><i class="wz-segdot" style="background:${s.color}"></i>${s.id==="couple"?"东南亚段":s.id==="split"?"分开行动（北京/西安）":s.label}</span>`).join("")}
       <span><i class="wz-segdot" style="background:#0ea5e9"></i>去程</span>
       <span class="wz-legbadge">✈️ 转场</span>
       <span class="wz-legbadge">⚠️ 提醒</span>
@@ -1853,7 +1924,7 @@ function dayFlightCards(d: string): string {
   /* 去程 11/28 西雅图→北京（2大1小） */
   if(d === "2026-11-28") cards.push(tripFlightCard("SEA-PEK|2026-11-28", "西雅图→北京"));
   /* 大行程转场：北京→新加坡 / 新加坡→首城 / 末城→北京+西安（分开行动）（转场日 = 到达段第一天） */
-  for(const t of TRIP_TRANSITIONS){
+  for(const t of tripTransitions()){
     if(legMode(t.after)==="rail") continue;
     const date = ranges[t.before]?.from;
     if(date !== d) continue;
@@ -2087,7 +2158,14 @@ function applyLoadedPlan(p: PlannerPlan){
     for(const [k,v] of Object.entries(p.legModes)){ if(v==="flight"||v==="rail") legModes[k]=v as "flight"|"rail"; }
   }
   if(p.trip&&typeof p.trip==="object"){
-    for(const s of TRIP_SEGS){ const v=(p.trip as Record<string,unknown>)[s.id]; if(typeof v==="number"&&v>=1&&v<=20) tripDays[s.id]=v; }
+    /* allowZero 段（广州/首尔）接受显式 0；旧保存没有 guangzhou 键 = 0 天
+       （不许保留注册表缺省 5 把旧行程撑长），其余段缺键保留缺省 */
+    for(const s of SEGMENT_REGISTRY){
+      const v=(p.trip as Record<string,unknown>)[s.id];
+      const minDays=s.allowZero?0:1;
+      if(typeof v==="number"&&v>=minDays&&v<=20) tripDays[s.id]=v;
+      else if(s.allowZero) tripDays[s.id]=0;
+    }
     /* 2026-10-13 行程改版迁移：旧保存是串联的 xian+beijing3 两段，新模型合并为「分开行动」一段：
        split = 旧两段之和（总天数、首尔日期都不变）。新保存直接带 split 时以 split 为准。 */
     const t=p.trip as Record<string,unknown>;

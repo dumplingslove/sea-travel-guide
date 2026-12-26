@@ -3,6 +3,11 @@ import { supabase, supabaseConfigured } from "@/lib/supabase";
 import { FAMILY_EMAILS } from "@/guide/records";
 import itineraryJson from "@/data/itinerary.json";
 import citiesJson from "@/data/cities.json";
+import {
+  AIRPORT_CODE_BY_ZH,
+  CITY_REGISTRY,
+  SEGMENT_REGISTRY,
+} from "@/guide/tripRegistry";
 
 /**
  * 规划器云端持久化（Supabase 表 sea_planner_schedules）
@@ -87,7 +92,7 @@ export function railFeasiblePair(fromZh: string, toZh: string): boolean {
 }
 
 export interface PlanTimelineDay {
-  /** 段 id：beijing1 / singapore / couple / split / seoul */
+  /** 段 id（见 tripRegistry SEGMENT_REGISTRY：beijing1/singapore/couple/split/guangzhou/seoul） */
   seg: string;
   /** 当天所在城市（分开行动段为 ["北京","西安"] 两城同日） */
   cities: string[];
@@ -119,7 +124,8 @@ export interface PlanTimeline {
   stays: PlanTimelineStay[];
   /** 生成时的输入快照：消费方据此判断时间线与当前段天数是否仍一致（编辑中不一致则回退现场推导） */
   source: {
-    trip: { beijing1: number; singapore: number; couple: number; split: number; seoul: number };
+    /** guangzhou 为 2026-12-26 新增段；旧保存的时间线没有此键，消费方按 0 处理 */
+    trip: { beijing1: number; singapore: number; couple: number; split: number; guangzhou: number; seoul: number };
     wzOrder: string[];
     wzDays: Record<string, number>;
   };
@@ -148,7 +154,7 @@ export function cityNeedOf(
  * 新模型是曼谷后「分开行动」一段：你→北京、老婆→西安，两边同住 split 天，最后同日去首尔汇合。
  * 旧保存没有 split 时自动迁移：split = 旧 xian + 旧 beijing3（总天数与首尔日期不变）。 */
 export function normalizeTripDays(trip?: Record<string, number>): {
-  beijing1: number; singapore: number; couple: number; split: number; seoul: number;
+  beijing1: number; singapore: number; couple: number; split: number; guangzhou: number; seoul: number;
 } {
   const t = trip ?? {};
   const split =
@@ -160,14 +166,12 @@ export function normalizeTripDays(trip?: Record<string, number>): {
     singapore: typeof t.singapore === "number" ? t.singapore : 5,
     couple: typeof t.couple === "number" ? t.couple : 8,
     split,
-    seoul: typeof t.seoul === "number" ? t.seoul : 2,
+    /* 2026-12-26 新增广州段：旧保存没有 guangzhou 键 → 0 天，旧日期逐日不变；
+       seoul 显式 0 = 住宿取消只转机，缺省仍按旧口径 2 天（不改变旧保存） */
+    guangzhou: typeof t.guangzhou === "number" && t.guangzhou >= 0 ? t.guangzhou : 0,
+    seoul: typeof t.seoul === "number" && t.seoul >= 0 ? t.seoul : 2,
   };
 }
-
-const AIRPORT_CODE_BY_ZH: Record<string, string> = {
-  "北京": "PEK", "西安": "XIY", "新加坡": "SIN", "普吉": "HKT", "清迈": "CNX", "曼谷": "BKK",
-  "槟城": "PEN", "吉隆坡": "KUL", "胡志明市": "SGN", "富国岛": "PQC", "首尔": "ICN", "西雅图": "SEA", "广州": "CAN",
-};
 
 /**
  * 【全站唯一的日期推导实现】由大行程段天数（plan.trip + plan.wz）一次性生成完整时间线：
@@ -187,26 +191,37 @@ export function buildPlanTimeline(plan: PlannerPlan): PlanTimeline {
   const lay = (seg: string, cities: string[], n: number) => {
     const from = cur;
     for (let i = 0; i < n; i++) days[addDaysIso(cur, i)] = { seg, cities };
-    const to = addDaysIso(cur, Math.max(0, n - 1));
+    /* 0 天段（首尔只转机/旧保存无广州）：to=前一日，表示不占任何日期 */
+    const to = addDaysIso(cur, n - 1);
     ranges[seg] = { from, to };
     cur = addDaysIso(cur, n);
     return { from, to };
   };
-  lay("beijing1", ["北京"], t.beijing1);
-  const sg = lay("singapore", ["新加坡"], t.singapore);
-  const coupleFrom = cur;
+  /* 按注册表段序通用 lay（2026-12-26 架构改造）：新增段只改 tripRegistry，
+     这里自动跟上。特例保留两处：couple 段城市/天数由 wz 向导动态决定；
+     split 段双城同日（你北京／老婆西安）。0 天段不占日期（from=次段首日、
+     to=前一日），legs/stays 按天数分支处理。 */
   const wzRanges: { city: string; from: string; to: string }[] = [];
-  if (wzCities.length) {
-    for (const c of wzCities) {
-      const r = lay("couple", [c], Math.max(1, wz.days?.[c] ?? 1));
-      wzRanges.push({ city: c, from: r.from, to: r.to });
+  for (const seg of SEGMENT_REGISTRY) {
+    if (seg.id === "couple") {
+      const coupleFrom = cur;
+      if (wzCities.length) {
+        for (const c of wzCities) {
+          const r = lay("couple", [c], Math.max(1, wz.days?.[c] ?? 1));
+          wzRanges.push({ city: c, from: r.from, to: r.to });
+        }
+      } else {
+        lay("couple", [], t.couple);
+      }
+      ranges["couple"] = { from: coupleFrom, to: addDaysIso(cur, -1) };
+    } else {
+      lay(seg.id, seg.cities, t[seg.id as keyof typeof t] ?? 0);
     }
-  } else {
-    lay("couple", [], t.couple);
   }
-  ranges["couple"] = { from: coupleFrom, to: addDaysIso(cur, -1) };
-  const split = lay("split", ["北京", "西安"], t.split);
-  const seoul = lay("seoul", ["首尔"], t.seoul);
+  const sg = ranges["singapore"]!;
+  const split = ranges["split"]!;
+  const guangzhou = ranges["guangzhou"]!;
+  const seoul = ranges["seoul"]!;
 
   const code = (zh: string) => AIRPORT_CODE_BY_ZH[zh] ?? "";
   const legs: PlanTimelineLeg[] = [];
@@ -228,21 +243,37 @@ export function buildPlanTimeline(plan: PlannerPlan): PlanTimeline {
     F(`${code(last.city).toLowerCase()}-xiy`, last.city, "西安", split.from);
     F(`${code(last.city).toLowerCase()}-pek`, last.city, "北京", split.from);
   }
-  /* 分开行动最后一天：你一人高铁 北京→西安汇合（不是航班，但日期同样以时间线为准） */
-  legs.push({ id: "pek-xiy-rail", kind: "rail", from: "PEK", to: "XIY", fromCity: "北京", toCity: "西安", date: split.to });
-  F("xiy-icn", "西安", "首尔", seoul.from);
-  F("icn-sea", "首尔", "西雅图", seoul.to);
+  if (t.guangzhou > 0) {
+    /* 2026-12-26 计划变更：分开行动结束两路同日飞广州汇合（北京组＋西安组），
+       不再高铁去西安汇合；广州段末日飞首尔转机（首尔 0 天时转机日=广州末日、
+       ICN-SEA 同日；首尔有住宿天数时按首尔段首/末日） */
+    F("pek-can", "北京", "广州", guangzhou.from);
+    F("xiy-can", "西安", "广州", guangzhou.from);
+    F("can-icn", "广州", "首尔", t.seoul > 0 ? seoul.from : guangzhou.to);
+    F("icn-sea", "首尔", "西雅图", t.seoul > 0 ? seoul.to : guangzhou.to);
+  } else {
+    /* 旧模型（无广州段）：分开行动最后一天你一人高铁 北京→西安汇合
+       （不是航班，但日期同样以时间线为准），次日全家西安→首尔 */
+    legs.push({ id: "pek-xiy-rail", kind: "rail", from: "PEK", to: "XIY", fromCity: "北京", toCity: "西安", date: split.to });
+    F("xiy-icn", "西安", "首尔", t.seoul > 0 ? seoul.from : split.to);
+    F("icn-sea", "首尔", "西雅图", t.seoul > 0 ? seoul.to : split.to);
+  }
 
   /* 酒店窗口与预订页 hotelStaysFromPlan 同规则：入住=本段第一天，
    * 退房=后面第一个更晚开始的段的第一天（转场日）；无后续段时=本段最后一天。 */
-  const segList: { city: string; seg: string; start: string; end: string }[] = [
-    { city: "北京", seg: "beijing1", start: ranges["beijing1"]!.from, end: ranges["beijing1"]!.to },
-    { city: "新加坡", seg: "singapore", start: sg.from, end: sg.to },
-    ...wzRanges.map((r) => ({ city: r.city, seg: "couple", start: r.from, end: r.to })),
-    { city: "西安", seg: "split", start: split.from, end: split.to },
-    { city: "北京", seg: "split", start: split.from, end: split.to },
-    { city: "首尔", seg: "seoul", start: seoul.from, end: seoul.to },
-  ];
+  /* 住宿窗口按注册表段序生成；0 天段（广州缺省/首尔只转机）不产生住宿窗口。
+     split 双城顺序保持旧口径（西安在前、北京在后），旧保存 stays 逐项不变。 */
+  const segList: { city: string; seg: string; start: string; end: string }[] = [];
+  for (const seg of SEGMENT_REGISTRY) {
+    if (seg.id === "couple") {
+      segList.push(...wzRanges.map((r) => ({ city: r.city, seg: "couple", start: r.from, end: r.to })));
+    } else if ((t[seg.id as keyof typeof t] ?? 0) > 0) {
+      const cities = seg.id === "split" ? [...seg.cities].reverse() : seg.cities;
+      for (const city of cities) {
+        segList.push({ city, seg: seg.id, start: ranges[seg.id]!.from, end: ranges[seg.id]!.to });
+      }
+    }
+  }
   const stays: PlanTimelineStay[] = segList.map((s, i) => {
     const next = segList.slice(i + 1).find((x) => x.start > s.start);
     const checkOut = next ? next.start : s.end;
@@ -459,34 +490,32 @@ interface CityMeta {
 
 const CITY_META: CityMeta[] = citiesJson as CityMeta[];
 /**
- * 首尔的行程元信息：cities.json 只有 8 城（静态 20 天回退保持 8 城不变）。
- * 但 KOREA_CITY_ZH 明确预期"首尔"会出现在云端规划的 schedule 里；若 META_BY_ZH
- * 缺了它，planToItinerary 会对整份云端规划返回 null，全站静默回退到过时的
- * 静态 20 天行程（比报错更糟——看起来一切正常但数据是旧的）。
+ * 城市元信息单一来源 = tripRegistry CITY_REGISTRY（2026-12-26 架构改造）。
+ * 此前 META_BY_ZH = cities.json 8 城 + 手补首尔/北京/西安，广州没补上时
+ * schedule 含广州会让 planToItinerary 整单返回 null、全站静默回退到过时
+ * 静态行程——注册表派生后新增城市只改注册表一处，不再有漏补。
+ * cities.json 只保留给静态 20 天回退行程（STATIC_ITINERARY）用。
  */
-const SEOUL_META: CityMeta = { id: "seoul", zh: "首尔", en: "Seoul", country_zh: "韩国" };
-/* 2026-10-03 用户：云端行程含北京/西安，无此二城则 planToItinerary 整单返回 null
- * 全站静默回退到过时静态 20 天行程（注释原警告的实例化） */
-const BEIJING_META: CityMeta = { id: "beijing", zh: "北京", en: "Beijing", country_zh: "中国" };
-const XIAN_META: CityMeta = { id: "xian", zh: "西安", en: "Xi'an", country_zh: "中国" };
-const META_BY_ZH = new Map<string, CityMeta>([
-  ...CITY_META.map((c) => [c.zh, c] as [string, CityMeta]),
-  ["首尔", SEOUL_META],
-  ["北京", BEIJING_META],
-  ["西安", XIAN_META],
-]);
+const META_BY_ZH = new Map<string, CityMeta>(
+  CITY_REGISTRY.map((c) => [c.zh, { id: c.id, zh: c.zh, en: c.en, country_zh: c.countryZh }]),
+);
 
 /**
- * 韩国行程包含的城市（中文名）。行程页按此拆成"东南亚行程"/"韩国行程"两个页面；
- * 新增韩国城市时把中文名加进这个集合即可，两边自动归位。
+ * 韩国行程包含的城市（中文名，注册表 region=korea 派生）。行程页按此拆成
+ * "东南亚行程"/"韩国行程"两个页面；新增韩国城市只改注册表，两边自动归位。
  */
-export const KOREA_CITY_ZH = new Set<string>(["首尔"]);
+export const KOREA_CITY_ZH = new Set<string>(
+  CITY_REGISTRY.filter((c) => c.region === "korea").map((c) => c.zh),
+);
 
 /**
- * 东南亚行程包含的城市（中文名）。"东南亚行程"页只显示这些城市；
- * 北京/西安等非东南亚城市不出现在东南亚行程页（2026-10-03 用户明确）。
+ * 东南亚行程包含的城市（中文名，注册表 seaPage 标记派生：新加坡亲子段 +
+ * 夫妻段实际选城）。"东南亚行程"页只显示这些城市；北京/西安/广州等
+ * 非东南亚城市不出现在东南亚行程页（2026-10-03 用户明确）。
  */
-export const SEA_CITY_ZH = new Set<string>(["新加坡", "普吉", "清迈", "曼谷"]);
+export const SEA_CITY_ZH = new Set<string>(
+  CITY_REGISTRY.filter((c) => c.seaPage).map((c) => c.zh),
+);
 
 const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
 
@@ -526,7 +555,12 @@ export function planToItinerary(plan: PlannerPlan): PlanItinerary | null {
       const entry = plan.schedule[iso];
       if (!entry?.city) return null;
       const meta = META_BY_ZH.get(entry.city);
-      if (!meta) return null;
+      if (!meta) {
+        /* 未注册城市禁止静默过滤：可见报错写明城市名（去 tripRegistry 注册），
+           再回退静态行程保不白屏 */
+        console.error(`[tripRegistry] schedule 含未注册城市「${entry.city}」，请在 client/src/guide/tripRegistry.ts CITY_REGISTRY 注册`);
+        return null;
+      }
       days.push({
         day: i + 1,
         date: fmtMD(iso),
@@ -690,7 +724,8 @@ export function tripStopsFromPlan(
     }
     cur = addDaysIso(cur, t.split);
     day += t.split;
-    push("首尔", t.seoul);
+    if (t.guangzhou > 0) push("广州", t.guangzhou);
+    if (t.seoul > 0) push("首尔", t.seoul);
     return { stops, totalDays: day - 1 };
   } catch {
     return null;
