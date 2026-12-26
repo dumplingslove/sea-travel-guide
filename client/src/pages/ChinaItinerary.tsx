@@ -8,8 +8,11 @@ import {
   BEIJING_HOME_FOOD,
   BEIJING_HOSPITAL_FOOD,
   CHINA_DAY_CONTENT,
-  XIAN_LAST_MORNING,
+  GUANGZHOU_DAY_CONTENT,
+  GUANGZHOU_FLIGHT_OPTIONS,
+  GUANGZHOU_HOTEL_OPTIONS,
   XIAN_STAY_FOOD,
+  XIAN_SUPERSEDED,
   type ChinaDayContent,
 } from "@/guide/chinaDays";
 import { useRecordsData } from "@/pages/records/shared";
@@ -41,14 +44,18 @@ import { parseBookingBody, type BookingData } from "@/bookings/bookingTypes";
  * （usePlanItinerary 的 days 来自 plan.schedule，只含东南亚+首尔段，故本页不用它），
  * 本页只按 ISO 日期挂 chinaDays.ts 的研究内容，不自创日期、不推导段天数。
  * 分组口径：seg=beijing1 → 北京第一段；seg=split 且日期 ≤12-28 → 北京第二段
- * （用户在北京陪父亲，妻子与 Dylan 同日在西安，页面只排用户这条线）；
- * 12-29 高铁转场日按全站「转场日=到达段第一天」口径归西安段；
- * 12-30 的 plan 天归首尔，西安清晨以静态卡补在本段末尾（与韩国页水原模块同例）。
+ * （用户在北京陪父亲，妻子与 Dylan 同日在西安，页面只排用户这条线）。
+ * 2026-12-26 计划变更：12-29 北京→西安高铁、12-30 西安→首尔、首尔住 2 晚
+ * 全部作废，改为 12-28 晚两路飞广州汇合、广州 4 晚（长隆熊猫酒店 2 晚 +
+ * 海心沙英迪格 2 晚意向），01-01 广州飞首尔转机回西雅图。云端 timeline
+ * 段模型未改（planner 五段结构），本页把 split 12-29 与 seoul 段三天
+ * （12-30/12-31/01-01）改挂广州段，12-28 白天仍归北京第二段、晚上抵达
+ * 广州另起一张卡；西安段只剩长住吃食补充与作废说明静态卡。
  * 北京段定位：住丽水嘉园、陪父亲为主——第一段一家三口慢节奏，
- * 第二段一人陪父亲、全部机动可调；西安只有 12-29 下午至 12-30 上午一个窗口。
+ * 第二段一人陪父亲、全部机动可调。
  */
 
-type SegKey = "bj1" | "bj2" | "xa";
+type SegKey = "bj1" | "bj2" | "xa" | "gz";
 
 const SEG_META: Record<SegKey, { title: string; sub: string }> = {
   bj1: {
@@ -60,8 +67,12 @@ const SEG_META: Record<SegKey, { title: string; sub: string }> = {
     sub: "一人回北京陪父亲，以家为中心；同一时段妻子带 Dylan 在西安。下面全是机动项，去不去当天定，不锁死",
   },
   xa: {
-    title: "西安 · 汇合",
-    sub: "12-29 高铁抵达、全家汇合；窗口只有一下午加一清晨，吃食按本地人私藏口径排；段末另附「长住日常档」，供家人 12-11–12-29 在西安期间日常吃",
+    title: "西安 · 长住补充",
+    sub: "家人 12-11–12-28 在西安长住的日常吃食档；原 12-29 高铁汇合、12-30 飞首尔计划已作废，改 12-28 晚西安组直飞广州汇合（见广州段）",
+  },
+  gz: {
+    title: "广州 · 全家 4 晚",
+    sub: "12-28 晚两路抵达汇合（北京组 CA1379 已选未出票、西安组航班查询中）：长隆熊猫酒店 2 晚 + 海心沙英迪格 2 晚为意向、未订；5 人含奶奶外婆与 2 岁半 Dylan（腰果/开心果过敏），节奏躺平、吃早茶粤菜；01-01 分头飞首尔/北京",
   },
 };
 
@@ -85,10 +96,19 @@ function entriesFromTimeline(tl: PlanTimeline | undefined): ChinaEntry[] {
       out.push({ iso, dayNum: i + 1, seg: "bj1", cityZh: "北京" });
     } else if (d.seg === "split") {
       if (iso >= "2026-12-29") {
-        out.push({ iso, dayNum: i + 1, seg: "xa", cityZh: "西安" });
+        // 2026-12-26 计划变更：原西安汇合日改广州段（全家已在广州）
+        out.push({ iso, dayNum: i + 1, seg: "gz", cityZh: "广州" });
       } else {
         out.push({ iso, dayNum: i + 1, seg: "bj2", cityZh: "北京" });
+        if (iso === "2026-12-28") {
+          // 转场日双卡：白天北京办证、晚上飞抵广州
+          out.push({ iso, dayNum: i + 1, seg: "gz", cityZh: "广州" });
+        }
       }
+    } else if (d.seg === "seoul") {
+      // 2026-12-26 计划变更：首尔住 2 晚作废，这三天全家在广州，
+      // 01-01 晚 AS120 仁川→西雅图不变（广州白天飞仁川转机）
+      out.push({ iso, dayNum: i + 1, seg: "gz", cityZh: "广州" });
     }
   });
   return out;
@@ -486,6 +506,9 @@ function StaticCard({
         <span className="text-xs text-gray-500">{city}</span>
       </div>
       <p className="text-sm font-semibold text-gray-800 mb-2">{content.title}</p>
+      {content.fixed && content.fixed.length > 0 && (
+        <FixedList fixed={content.fixed} />
+      )}
       {content.food && content.food.length > 0 && (
         <FoodList food={content.food} />
       )}
@@ -546,7 +569,7 @@ export default function ChinaItinerary() {
     return out;
   }, [bookingRows, entries]);
   const groups = useMemo(() => {
-    const out: Record<SegKey, ChinaEntry[]> = { bj1: [], bj2: [], xa: [] };
+    const out: Record<SegKey, ChinaEntry[]> = { bj1: [], bj2: [], xa: [], gz: [] };
     for (const e of entries) out[e.seg].push(e);
     return out;
   }, [entries]);
@@ -556,7 +579,7 @@ export default function ChinaItinerary() {
       <div className="mb-5">
         <h1 className="text-xl font-bold text-gray-900 mb-1">🇨🇳 中国行程</h1>
         <p className="text-sm text-gray-500">
-          北京两段 + 西安汇合：日期以行程规划为准；吃和玩来自实查证据（本地人常去的老店、夜市与市场档口，不排游客网红店），已订的机票会按日期同步显示在每天卡片里。
+          北京两段 + 西安长住 + 广州全家 4 晚：日期以行程规划为准；吃和玩来自实查证据（本地人常去的老店、夜市与市场档口，不排游客网红店），已订的机票会按日期同步显示在每天卡片里，未出票/未订的明确标注状态。
         </p>
       </div>
 
@@ -567,11 +590,28 @@ export default function ChinaItinerary() {
       ) : (
         (Object.keys(SEG_META) as SegKey[]).map((k) => {
           const items = groups[k];
-          if (items.length === 0) return null;
+          // 西安段计划变更后无逐日卡，只剩静态补充卡，仍要渲染
+          if (items.length === 0 && k !== "xa") return null;
           return (
             <section key={k} className="mb-8">
               <h2 className="text-lg font-bold text-gray-900 mb-1">{SEG_META[k].title}</h2>
               <p className="text-xs text-gray-500 mb-3">{SEG_META[k].sub}</p>
+              {k === "gz" && (
+                <StaticCard
+                  content={GUANGZHOU_FLIGHT_OPTIONS}
+                  badge="12月28日 / 1月1日"
+                  label="待选/待订"
+                  city="广州"
+                />
+              )}
+              {k === "gz" && (
+                <StaticCard
+                  content={GUANGZHOU_HOTEL_OPTIONS}
+                  badge="12月28日–1月1日"
+                  label="待选"
+                  city="广州"
+                />
+              )}
               {(() => {
                 const segDayOptions = items.map((e) => ({
                   day: e.dayNum,
@@ -580,7 +620,10 @@ export default function ChinaItinerary() {
                 }));
                 const segScheduledNames = new Set(
                   items.flatMap((e) => {
-                    const c = CHINA_DAY_CONTENT[e.iso];
+                    const c =
+                      e.seg === "gz"
+                        ? GUANGZHOU_DAY_CONTENT[e.iso]
+                        : CHINA_DAY_CONTENT[e.iso];
                     return [...(c?.fun ?? []), ...(c?.food ?? []), ...(c?.fixed ?? [])];
                   }),
                 );
@@ -595,9 +638,13 @@ export default function ChinaItinerary() {
                   favRestNamesByCity.get(items[0]?.cityZh ?? "") ?? new Set<string>();
                 return items.map((e) => (
                   <DayCard
-                    key={e.iso}
+                    key={`${e.seg}-${e.iso}`}
                     entry={e}
-                    content={CHINA_DAY_CONTENT[e.iso]}
+                    content={
+                      e.seg === "gz"
+                        ? GUANGZHOU_DAY_CONTENT[e.iso]
+                        : CHINA_DAY_CONTENT[e.iso]
+                    }
                     bookings={bookingsByIso.get(e.iso) ?? []}
                     dayOptions={segDayOptions}
                     scheduledNames={segScheduledNames}
@@ -631,9 +678,11 @@ export default function ChinaItinerary() {
                 />
               )}
               {k === "xa" && (
-                <StaticCard content={XIAN_STAY_FOOD} badge="12月11日–29日" label="长住补充" />
+                <StaticCard content={XIAN_STAY_FOOD} badge="12月11日–28日" label="长住补充" />
               )}
-              {k === "xa" && <StaticCard content={XIAN_LAST_MORNING} badge="12月30日" />}
+              {k === "xa" && (
+                <StaticCard content={XIAN_SUPERSEDED} badge="原计划" label="已作废" />
+              )}
             </section>
           );
         })
