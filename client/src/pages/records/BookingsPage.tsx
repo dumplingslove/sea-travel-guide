@@ -2098,6 +2098,9 @@ function BookingsCalendar() {
       const allDayKeys = [...dayCity.keys()].sort();
       tripStart = allDayKeys[0] ?? "";
       tripEnd = allDayKeys[allDayKeys.length - 1] ?? "";
+      /* timeline 末日=离境/转机日（2027-01-01 广州→首尔转机回西雅图）：当晚在飞机上/
+         已离开，不需要订酒店，不标「🏨 还没订」（前一晚住宿由上一段酒店覆盖） */
+      if (tripEnd && transfers.has(tripEnd)) hotelNeedByDay.set(tripEnd, false);
     }
 
     /* ---------- 渲染范围：行程全程 ∪ 预订日期 ---------- */
@@ -2417,7 +2420,7 @@ function BookingsCalendar() {
         <div className="mt-2 rounded-lg bg-[#f7f4ee] border border-[#e5e1d6] px-3 py-2">
           <div className="text-xs font-bold text-gray-700 mb-1">
             {selDay}
-            {selCity ? ` · ${selPlane ? `🌙 当晚睡在飞机上（白天在${selCity}）` : selSplit ? "当晚住：北京（你）/ 西安（老婆+Dylan）· 分开行动" : `当晚住：${selCity}`}` : ""}
+            {selCity ? ` · ${selPlane ? `🌙 当晚睡在飞机上（白天在${selCity}）` : selDay === rangeEnd && !selHotelNeed ? "离境/转机日，当晚无需住宿" : selSplit ? "当晚住：北京（你）/ 西安（老婆+Dylan）· 分开行动" : `当晚住：${selCity}`}` : ""}
           </div>
           {renderDetailLegs(selTransfer, selEvents, selPending)}
           {selCity && !selPlane && (
@@ -2428,6 +2431,8 @@ function BookingsCalendar() {
                   ? `🏨 酒店：${hotelGroupsOf(selPending).map((g) => `${hotelShortName(g.title)} · ${g.rooms}间房`).join("；")}（${pendingLabel(hotelGroupsOf(selPending)[0]?.status)}）`
                   : selHotelNeed
                     ? "🏨 酒店：还没订"
+                  : selDay === rangeEnd
+                    ? "🏨 酒店：离境/转机日，当晚无需住宿"
                   : "🏠 酒店：这个城市在大行程里设了不用订酒店（住家里）"}
             </p>
           )}
