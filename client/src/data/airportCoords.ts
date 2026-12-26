@@ -31,6 +31,8 @@ export const AIRPORTS: AirportInfo[] = [
   { cityZh: "吉隆坡", name: "吉隆坡国际机场", code: "KUL", lat: 2.7456, lng: 101.71 },
   { cityZh: "胡志明市", name: "新山一国际机场", code: "SGN", lat: 10.8188, lng: 106.652 },
   { cityZh: "富国岛", name: "富国国际机场", code: "PQC", lat: 10.1698, lng: 103.9935 },
+  // 2026-12-27 广州四组航班接入补：此前无 CAN，预定筛选航班地图/价格追踪航线画不出广州
+  { cityZh: "广州", name: "广州白云国际机场", code: "CAN", lat: 23.3924, lng: 113.2988 },
 ];
 
 /** 按中文城市名查机场 */

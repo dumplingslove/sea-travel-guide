@@ -14,6 +14,12 @@
  * 只看直飞，中转选项一律不保留。
  */
 import { getDataset, onDataset } from "../lib/datasets";
+import {
+  GUANGZHOU_PEK_CAN_OPTIONS,
+  GUANGZHOU_XIY_CAN_OPTIONS,
+  GUANGZHOU_CAN_ICN_OPTIONS,
+  GUANGZHOU_CAN_PEK_OPTIONS,
+} from "./guangzhouFlights";
 
 /** 行程规划的城市分段（与 guide/GuideApp.tsx 的 PlanCityScope 同形，避免循环引用） */
 export interface PlanSegment { city: string; start: string; end: string; days: number; segId?: string; }
@@ -40,6 +46,12 @@ export function flightDateFromPlan(route: string, segments: PlanSegment[]): stri
     const idx = segments.findIndex((s) => s.city === "新加坡");
     const next = idx >= 0 ? segments[idx + 1] : undefined;
     return next ? next.start : null;
+  }
+  if (route === "广州 → 北京" || route === "广州 → 首尔") {
+    /* 广州回程两组（2026-12-27 接入）：目的地北京按城市名 find 会命中行程开头的
+     * beijing1 段、首尔段已 0 天只转机不在段表里——两组日期以 timeline.legs
+     * （can-icn）与静态日期（can-pek 母亲返京，不在 timeline）为准，返回 null。 */
+    return null;
   }
   if (route === "曼谷 → 北京") {
     /* 2026-10-13 分开行动：用户一人曼谷→北京，目的地是 split 段的北京，
@@ -277,6 +289,8 @@ export interface FlightLegInfo {
   queriedAt?: string | null;
   /** 价格口径说明，如 "1成人单价"；缺省为 2 成人总价 */
   priceBasis?: string | null;
+  /** 候选价币种（缺省 USD；广州四组为 CNY 单人含税价，渲染/预算/摘要不许当美金） */
+  currency?: "USD" | "CNY";
 }
 
 /** 作废航班腿统一判定（与 bookingTypes.isVoidBooking 同口径） */
@@ -313,6 +327,14 @@ export interface FlightOption {
   changeable: string;
   recommend?: boolean;
   recommendReason?: string;
+  /** 航司 IATA 代码（航班号未显示的候选靠它标航司类型/行李，如广州全量清单） */
+  carrierCode?: string;
+  /** 候选备注：代码共享/低成本托运/赶不上衔接等，原样保留不筛选掉 */
+  note?: string;
+  /** 已选定（用户拍板、待订）；与 recommend 的首选·待选区分 */
+  selected?: boolean;
+  /** 选定/首选徽标文案，如「⭐ 已选定·待订」「⭐ 首选·待选」 */
+  pickLabel?: string;
 }
 
 /** 航司类型与行李对照表（2026-11-21 网页核查，按最低档经济舱标；额度按票价/航线会有出入，具体以所选票价为准）。
@@ -340,6 +362,18 @@ export const CARRIER_INFO: Record<string, CarrierInfo> = {
   DD: { name: "皇雀航空", kind: "廉航", cabin: "7kg", checked: "另买" },
   SL: { name: "泰狮航", kind: "廉航", cabin: "7kg", checked: "另买" },
   "9C": { name: "春秋航空", kind: "廉航", cabin: "7kg", checked: "另买" },
+  /* 国内段（2026-12-27 广州四组接入）：手提/托运额度随票价档位变，未逐票核验，
+     只标航司类型、额度写以票价为准，不编具体公斤数 */
+  CA: { name: "中国国际航空", kind: "全服务", cabin: "以航司为准", checked: "以所选票价为准" },
+  MU: { name: "中国东方航空", kind: "全服务", cabin: "以航司为准", checked: "以所选票价为准" },
+  CZ: { name: "中国南方航空", kind: "全服务", cabin: "以航司为准", checked: "以所选票价为准" },
+  HU: { name: "海南航空", kind: "全服务", cabin: "以航司为准", checked: "以所选票价为准" },
+  MF: { name: "厦门航空", kind: "全服务", cabin: "以航司为准", checked: "以所选票价为准" },
+  ZH: { name: "深圳航空", kind: "全服务", cabin: "以航司为准", checked: "以所选票价为准" },
+  KE: { name: "大韩航空", kind: "全服务", cabin: "以航司为准", checked: "以所选票价为准" },
+  KN: { name: "中国联合航空", kind: "廉航", cabin: "以航司为准", checked: "可能另付，以所选票价为准" },
+  JD: { name: "首都航空", kind: "廉航", cabin: "以航司为准", checked: "可能另付，以所选票价为准" },
+  AQ: { name: "九元航空", kind: "廉航", cabin: "以航司为准", checked: "可能另付，以所选票价为准" },
 };
 /** 按航班号取航司类型与行李标注，如 carrierBaggageLabel("TR658") → "廉航 · 手提 10kg · 托运另买"；
  *  未知航司代码返回「航司类型与行李待核」，不留空白、不猜。 */
@@ -386,7 +420,7 @@ export function checkInUrlForTitle(title: string): { url: string; code: string }
   return url ? { url, code: m[1] } : null;
 }
 
-/** 11 段：去程西雅图→北京（2026-11-28，已出票 HU496）1 段、亚洲段 8 段（北京→新加坡、西安→新加坡、新加坡→普吉/西安、普吉→清迈、清迈→曼谷、曼谷→西安、曼谷→北京）、回程 2 段（西安→首尔、首尔→西雅图已出票）。
+/** 15 段：去程西雅图→北京（2026-11-28，已出票 HU496）1 段、亚洲段 8 段（北京→新加坡、西安→新加坡、新加坡→普吉/西安、普吉→清迈、清迈→曼谷、曼谷→西安、曼谷→北京）、广州四组 4 段（2026-12-27 接入：北京/西安→广州、广州→首尔/北京，全量候选在预定筛选）、回程 2 段（西安→首尔作废待退改、首尔→西雅图已出票）。
  * 2026-10-02 回程定死经首尔后旧 9 段回程候选已移除；2026-10-04 起全量以本数组为准；
  * 2026-10-13 行程改版（曼谷后分开行动）新增曼谷→北京段（用户一人，flight-db 已有 BKK-PEK 实查）；
  * 同日回程再改：不再分两路飞首尔——分开行动最后一天高铁 北京→西安汇合（非航班段、不入本数组）、
@@ -597,6 +631,53 @@ export const FLIGHT_LEGS: FlightLegInfo[] = [
     options: null,
     businessOptions: null,
   },
+  /* ===== 广州四组（2026-12-27 按东南亚链路接入：预定筛选全量候选 → 收藏进
+   * 价格追踪 → 最终预定只显示选定/已订；全量 161 班在 guangzhouFlights.ts，
+   * 同批写入 flight_db。行程页只留选定摘要，不塞全量清单） ===== */
+  {
+    id: "pek-can",
+    dbSeg: "PEK-CAN",
+    ctx: "12-28 北京组飞广州汇合（用户+母亲，2成人）",
+    route: "北京 → 广州",
+    date: "2026-12-28",
+    dateLabel: "12-28",
+    day: 30,
+    kind: "intercity",
+    note: "⭐ 已选定·待订：CA1379 19:15 PEK→22:45 CAN，未出票；2人 ¥1,643 起（2026-12-26 查）",
+    carrier: "中国国际航空 CA1379",
+    schedule: "19:15→22:45",
+    priceNote: null,
+    businessPriceNote: null,
+    direct: true,
+    fragile: false,
+    queriedAt: "2026-12-26 晚（北京时间）",
+    priceBasis: "单人含税价 CNY（组总价见最终预定待订区）",
+    currency: "CNY",
+    options: GUANGZHOU_PEK_CAN_OPTIONS,
+    businessOptions: null,
+  },
+  {
+    id: "xiy-can",
+    dbSeg: "XIY-CAN",
+    ctx: "12-28 西安组飞广州汇合（Linjun+Dylan+岳母，2大1小）",
+    route: "西安 → 广州",
+    date: "2026-12-28",
+    dateLabel: "12-28",
+    day: 30,
+    kind: "intercity",
+    note: "⭐ 首选·待选：HU7857 15:30 XIY→18:25 CAN，未确认选定、未出票；3人 ¥1,874（2026-12-26 查）",
+    carrier: "海南航空 HU7857",
+    schedule: "15:30→18:25",
+    priceNote: null,
+    businessPriceNote: null,
+    direct: true,
+    fragile: false,
+    queriedAt: "2026-12-26 晚（北京时间）",
+    priceBasis: "单人含税价 CNY（组总价见最终预定待订区）",
+    currency: "CNY",
+    options: GUANGZHOU_XIY_CAN_OPTIONS,
+    businessOptions: null,
+  },
   {
     id: "xiy-icn",
     dbSeg: "XIY-ICN",
@@ -618,6 +699,50 @@ export const FLIGHT_LEGS: FlightLegInfo[] = [
     queriedAt: null,
     priceBasis: "2大1小总价",
     options: null,
+    businessOptions: null,
+  },
+  {
+    id: "can-icn",
+    dbSeg: "CAN-ICN",
+    ctx: "回程：一家三口广州→首尔仁川，接当晚 AS120 回西雅图",
+    route: "广州 → 首尔",
+    date: "2027-01-01",
+    dateLabel: "01-01",
+    day: 34,
+    kind: "intl",
+    note: "⭐ 首选·待选：CZ337 09:05 CAN→13:15 ICN，未确认选定、未出票；3人 ¥4,084 起（2026-12-26 查）",
+    carrier: "中国南方航空 CZ337",
+    schedule: "09:05→13:15",
+    priceNote: null,
+    businessPriceNote: null,
+    direct: true,
+    fragile: false,
+    queriedAt: "2026-12-26 晚（北京时间）",
+    priceBasis: "单人含税价 CNY（组总价见最终预定待订区）",
+    currency: "CNY",
+    options: GUANGZHOU_CAN_ICN_OPTIONS,
+    businessOptions: null,
+  },
+  {
+    id: "can-pek",
+    dbSeg: "CAN-PEK",
+    ctx: "回程：母亲一人广州→北京（岳母 01-01 去向未定，不在本组）",
+    route: "广州 → 北京",
+    date: "2027-01-01",
+    dateLabel: "01-01",
+    day: 34,
+    kind: "intercity",
+    note: "⭐ 首选·待选：CA1360 11:40 CAN→14:55 PEK，未确认选定、未出票；¥806 起（2026-12-26 查）",
+    carrier: "中国国际航空 CA1360",
+    schedule: "11:40→14:55",
+    priceNote: null,
+    businessPriceNote: null,
+    direct: true,
+    fragile: false,
+    queriedAt: "2026-12-26 晚（北京时间）",
+    priceBasis: "单人含税价 CNY（组总价见最终预定待订区）",
+    currency: "CNY",
+    options: GUANGZHOU_CAN_PEK_OPTIONS,
     businessOptions: null,
   },
   {
@@ -660,12 +785,23 @@ const CARRIER_FULLNAME: Record<string, string> = {
 interface FlightDbFlight {
   airline: string; flight: string | null; dep: string; arr: string;
   duration?: string; price_usd?: number | null; business_price_usd?: number | null;
+  /* 国内段（广州四组）单人含税人民币价；与 price_usd 二选一，币种看 day.currency */
+  price_cny?: number | null;
   dep_airport?: string; arr_airport?: string;
+  carrier_code?: string; note?: string;
+  /* 选定/首选显式标记（广州四组）：有则优先于 pickDbRecommend 规则推荐，
+     不许规则把用户已选定的班次换成早班 */
+  recommend?: boolean; selected?: boolean; pick_label?: string; recommend_reason?: string;
 }
 interface FlightDbDay {
   economy_usd?: number | null; business_usd?: number | null;
+  economy_cny?: number | null;
+  currency?: string;
   economy_price_basis?: string; business_price_basis?: string;
   economy_queried_at?: string; business_queried_at?: string;
+  /* 实查时间只有日期粒度时的人话标签（如「2026-12-26 晚（北京时间）」），
+     有则原样展示，不许 toPDT 把日期硬转成假的精确时刻 */
+  queried_label?: string;
   nonstop_flights?: FlightDbFlight[];
 }
 
@@ -678,6 +814,7 @@ function flightDbDay(seg: string, date: string): FlightDbDay | null {
 export function flightDbQueriedAt(dbSeg: string, date: string): string | null {
   const day = flightDbDay(dbSeg, date);
   if (!day) return null;
+  if (day.queried_label) return day.queried_label;
   const raw = day.economy_queried_at || day.business_queried_at || "";
   return raw ? toPDT(raw) : null;
 }
@@ -690,10 +827,11 @@ export function flightDbQueriedAt(dbSeg: string, date: string): string | null {
 export interface LiveFlightQuote {
   price: number | null;
   bizPrice: number | null;
-  queriedAt: string; // "YYYY-MM-DD HH:MM PDT"
+  queriedAt: string; // "YYYY-MM-DD HH:MM PDT" 或 queried_label 人话标签
   carrier: string;
   depart: string;
   arrive: string;
+  currency: "USD" | "CNY";
 }
 export function liveFlightQuote(dbSeg: string, date: string, flightNo: string): LiveFlightQuote | null {
   if (!dbSeg || !date || !flightNo) return null;
@@ -703,12 +841,13 @@ export function liveFlightQuote(dbSeg: string, date: string, flightNo: string): 
   if (!f) return null;
   const arrRaw = String(f.arr || "");
   return {
-    price: f.price_usd ?? null,
+    price: f.price_usd ?? f.price_cny ?? null,
     bizPrice: f.business_price_usd ?? null,
-    queriedAt: toPDT(day.economy_queried_at || day.business_queried_at || ""),
+    queriedAt: day.queried_label || toPDT(day.economy_queried_at || day.business_queried_at || ""),
     carrier: fullCarrier(f.airline || ""),
     depart: f.dep || "",
     arrive: arrRaw.replace("+1", "").trim(),
+    currency: day.currency === "CNY" || (f.price_usd == null && f.price_cny != null) ? "CNY" : "USD",
   };
 }
 
@@ -754,7 +893,7 @@ function pickDbRecommend(flights: FlightDbFlight[], cabin: "eco" | "biz"): Fligh
   let best: FlightDbFlight | null = null;
   let bestKey: [number, number, number, number] | null = null;
   for (const f of flights) {
-    const price = cabin === "eco" ? f.price_usd : f.business_price_usd;
+    const price = cabin === "eco" ? (f.price_usd ?? f.price_cny) : f.business_price_usd;
     if (price == null) continue;
     const dep = dbDepMinutes(f.dep);
     if (dep == null) continue;
@@ -788,7 +927,7 @@ function fullCarrier(short: string): string {
 }
 
 function dbFlightOption(f: FlightDbFlight, cabin: "eco" | "biz"): FlightOption | null {
-  const price = cabin === "eco" ? f.price_usd : f.business_price_usd;
+  const price = cabin === "eco" ? (f.price_usd ?? f.price_cny) : f.business_price_usd;
   /* 经济舱：无价也不能丢航班——行在库里就证明这班在经济舱实查里出现过，
      price_usd 为空只是 Google 未在列表显示价（「查询价格」），保留并标待查。
      商务舱：business_price_usd 为空 = 商务舱查询里没这班（多为无商务舱），维持不列。 */
@@ -809,6 +948,10 @@ function dbFlightOption(f: FlightDbFlight, cabin: "eco" | "biz"): FlightOption |
     price: price ?? null,
     refundable: "not stated",
     changeable: "not stated",
+    carrierCode: f.carrier_code,
+    note: f.note,
+    selected: f.selected || undefined,
+    pickLabel: f.pick_label,
   };
 }
 
@@ -878,7 +1021,8 @@ export function refreshLegFromDb(leg: FlightLegInfo, dateOverride?: string): voi
       return;
     }
     const nf = day.nonstop_flights || [];
-    const queriedAt = toPDT(day.economy_queried_at || day.business_queried_at || "");
+    const queriedAt = day.queried_label || toPDT(day.economy_queried_at || day.business_queried_at || "");
+    if (day.currency === "CNY" || day.currency === "USD") leg.currency = day.currency;
     const basis = day.economy_price_basis || day.business_price_basis || "";
     const pax = basisToPax(basis);
     const ctx = leg.ctx || leg.route;
@@ -901,10 +1045,18 @@ export function refreshLegFromDb(leg: FlightLegInfo, dateOverride?: string): voi
 
     const ecoOpts = nf.map((f) => dbFlightOption(f, "eco")).filter((o): o is FlightOption => !!o);
     const bizOpts = nf.map((f) => dbFlightOption(f, "biz")).filter((o): o is FlightOption => !!o);
-    const recEcoF = pickDbRecommend(nf, "eco");
-    if (recEcoF) {
-      const o = ecoOpts.find((x) => x.flight === (recEcoF.flight ?? "") && x.depart === recEcoF.dep);
-      if (o) { o.recommend = true; o.recommendReason = dbRecommendReason(recEcoF); }
+    /* 显式选定/首选（广州四组）优先：库里标了 recommend 的班次就是 ⭐，
+       不许 pickDbRecommend 规则再挑一班早班顶掉用户已选定的 */
+    const explicitRec = nf.find((f) => f.recommend);
+    if (explicitRec) {
+      const o = ecoOpts.find((x) => x.flight === (explicitRec.flight ?? "") && x.depart === explicitRec.dep);
+      if (o) { o.recommend = true; o.recommendReason = explicitRec.recommend_reason || o.recommendReason; }
+    } else {
+      const recEcoF = pickDbRecommend(nf, "eco");
+      if (recEcoF) {
+        const o = ecoOpts.find((x) => x.flight === (recEcoF.flight ?? "") && x.depart === recEcoF.dep);
+        if (o) { o.recommend = true; o.recommendReason = dbRecommendReason(recEcoF); }
+      }
     }
     const recBizF = pickDbRecommend(nf, "biz");
     if (recBizF) {
@@ -916,7 +1068,10 @@ export function refreshLegFromDb(leg: FlightLegInfo, dateOverride?: string): voi
        （GuideApp flightsrc 行已单独显示实查时间与价格口径）。 */
 
     leg.options = ecoOpts;
-    leg.businessOptions = bizOpts;
+    /* 商务舱没查过（无 business_queried_at 且无商务价，如广州四组只查了经济舱）
+       必须留 null=待查询，不许空数组冒充「实查无商务舱直飞」 */
+    const bizQueried = !!day.business_queried_at || nf.some((f) => f.business_price_usd != null);
+    leg.businessOptions = bizQueried ? bizOpts : null;
     leg.direct = true;
     leg.flightState = "ok";
     leg.priceBasis = basis || null;
@@ -925,8 +1080,9 @@ export function refreshLegFromDb(leg: FlightLegInfo, dateOverride?: string): voi
        全部无价时不写起价，不许拿无价航班凑数） */
     const ecoPriced = ecoOpts.map((o) => o.price).filter((p): p is number => p != null);
     const bizPriced = bizOpts.map((o) => o.price).filter((p): p is number => p != null);
-    leg.priceNote = ecoOpts.length > 0 && (day.economy_usd != null || ecoPriced.length > 0)
-      ? `${pax ? pax + " " : ""}${fmtUSD(day.economy_usd ?? Math.min(...ecoPriced))} 起`
+    const ecoSummary = day.economy_usd ?? day.economy_cny;
+    leg.priceNote = ecoOpts.length > 0 && (ecoSummary != null || ecoPriced.length > 0)
+      ? `${pax ? pax + " " : ""}${leg.currency === "CNY" ? "¥" : "$"}${(ecoSummary ?? Math.min(...ecoPriced)).toLocaleString("en-US")} 起`
       : null;
     leg.businessPriceNote = bizOpts.length > 0 && (day.business_usd != null || bizPriced.length > 0)
       ? `${pax ? pax + " " : ""}${fmtUSD(day.business_usd ?? Math.min(...bizPriced))} 起`

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   loadPlannerPlan,
   readPlannerCache,
@@ -9,7 +10,7 @@ import {
   BEIJING_HOSPITAL_FOOD,
   CHINA_DAY_CONTENT,
   GUANGZHOU_DAY_CONTENT,
-  GUANGZHOU_FLIGHT_OPTIONS,
+  GUANGZHOU_FLIGHT_SUMMARY,
   GUANGZHOU_HOTEL_OPTIONS,
   XIAN_STAY_FOOD,
   XIAN_SUPERSEDED,
@@ -74,7 +75,7 @@ const SEG_META: Record<SegKey, { title: string; sub: string }> = {
   },
   gz: {
     title: "广州 · 全家 4 晚",
-    sub: "12-28 晚两路抵达汇合（北京组 CA1379、西安组 HU7857 均已选定待订未出票）：12-28 威斯汀琶洲、12-29 长隆熊猫酒店、12-30/31 海心沙英迪格已选定待订；5 人含奶奶外婆与 2 岁半 Dylan（腰果/开心果过敏），节奏躺平、吃早茶粤菜；01-01 分头飞首尔/北京",
+    sub: "12-28 晚两路抵达汇合（北京组 CA1379 已选定待订、西安组 HU7857 首选待选，均未出票）：12-28 威斯汀琶洲、12-29 长隆熊猫酒店、12-30/31 海心沙英迪格已选定待订；5 人含奶奶外婆与 2 岁半 Dylan（腰果/开心果过敏），节奏躺平、吃早茶粤菜；01-01 分头飞首尔/北京",
   },
 };
 
@@ -752,12 +753,39 @@ export default function ChinaItinerary() {
               <h2 className="text-lg font-bold text-gray-900 mb-1">{SEG_META[k].title}</h2>
               <p className="text-xs text-gray-500 mb-3">{SEG_META[k].sub}</p>
               {k === "gz" && (
-                <StaticCard
-                  content={GUANGZHOU_FLIGHT_OPTIONS}
-                  badge="12月28日 / 1月1日"
-                  label="待选/待订"
-                  city="广州"
-                />
+                <div className="bg-white border border-dashed border-amber-300 rounded-xl p-4 mb-3">
+                  <div className="flex items-baseline gap-2 flex-wrap mb-1">
+                    <span className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5">
+                      待选/待订
+                    </span>
+                    <span className="font-bold text-gray-900">12月28日 / 1月1日</span>
+                    <span className="text-xs text-gray-500">广州</span>
+                  </div>
+                  <p className="text-sm font-semibold text-gray-800 mb-2">
+                    ✈️ 广州四组航班 · 选定/首选摘要（全量 161 班候选在预定筛选里筛）
+                  </p>
+                  <ul className="space-y-2">
+                    {GUANGZHOU_FLIGHT_SUMMARY.map((f) => (
+                      <li key={f.legId} className="text-sm">
+                        <span className="font-semibold text-gray-800">{f.label}</span>
+                        <span className="block text-gray-600">{f.detail}</span>
+                        <Link
+                          to={`/bookings?menu=flights&leg=${f.legId}`}
+                          className="text-teal-700 font-medium underline"
+                        >
+                          去预定筛选看这组全量候选 →
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="text-xs text-gray-500 mt-2">
+                    选定/首选班次已收藏进
+                    <Link to="/bookings?menu=track" className="text-teal-700 font-medium underline mx-0.5">价格追踪</Link>
+                    盯价；订好后在
+                    <Link to="/bookings?menu=final" className="text-teal-700 font-medium underline mx-0.5">最终预定</Link>
+                    待订区回填确认号转已确认（与东南亚段同一链路）。
+                  </p>
+                </div>
               )}
               {k === "gz" && (
                 <StaticCard

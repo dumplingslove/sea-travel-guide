@@ -494,7 +494,7 @@ export default function BookingTimeline({
             <span className="text-gray-500">
               ⏳ 航班待查询（航班库暂无该日期实查数据，不能据此推断无直飞）
             </span>
-          ) : isIntl ? (
+          ) : isIntl && !(f.options ?? []).some((o) => o.pickLabel) ? (
             <span>
               <span className="text-amber-700">待定：尚未比价选定</span>
               {nonstopBadge}
@@ -551,9 +551,9 @@ export default function BookingTimeline({
                             day: f.day,
                             note: `${o.depart}→${o.arrive}${
                               o.arrivePlusDay ? "+1" : ""
-                            } · $${o.price}${
+                            } · ${f.currency === "CNY" ? "¥" : "$"}${o.price?.toLocaleString("en-US")}${
                               f.priceBasis ? `（${f.priceBasis}）` : ""
-                            } · ${carrierCheckedLabel(o.flight)}`,
+                            } · ${carrierCheckedLabel(o.flight || o.carrierCode || "")}`,
                           },
                         ),
                       );
@@ -570,11 +570,11 @@ export default function BookingTimeline({
                             <div className="text-sm font-medium text-gray-900">
                               {o.recommend && (
                                 <span className="mr-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-teal-600 text-white align-middle">
-                                  推荐
+                                  {o.pickLabel ?? "推荐"}
                                 </span>
                               )}
                               {o.carrier} {o.flight}
-                              <span className="ml-1.5 text-xs font-normal text-amber-800">{carrierBaggageLabel(o.flight)}</span>
+                              <span className="ml-1.5 text-xs font-normal text-amber-800">{carrierBaggageLabel(o.flight || o.carrierCode || "")}</span>
                             </div>
                             <div className="text-xs text-gray-500 mt-0.5">
                               {o.depart} → {o.arrive}
@@ -587,9 +587,9 @@ export default function BookingTimeline({
                                 `${o.stops}停${o.via ? `经${o.via}` : ""}`
                               )}{" "}
                               ·{" "}
-                              <b className="text-teal-700">${o.price}</b>
+                              <b className="text-teal-700">{f.currency === "CNY" ? "¥" : "$"}{o.price?.toLocaleString("en-US")}</b>
                               {f.priceBasis ? `（${f.priceBasis}）` : ""}
-                              · {carrierCheckedLabel(o.flight)} ·{" "}
+                              · {carrierCheckedLabel(o.flight || o.carrierCode || "")} ·{" "}
                               {o.refundable === "yes"
                                 ? "可退"
                                 : o.refundable === "no"

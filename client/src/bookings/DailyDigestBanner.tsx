@@ -96,7 +96,7 @@ export default function DailyDigestBanner({
     const ticketedCount = active.length - pending.length;
     const minPrice = (kind: "intl" | "intercity") => {
       const ps = pending
-        .filter((l) => l.kind === kind)
+        .filter((l) => l.kind === kind && l.currency !== "CNY")
         .flatMap((l) => l.options ?? [])
         .map((o) => o.price)
         .filter((p): p is number => p != null && Number.isFinite(p));
@@ -127,12 +127,15 @@ export default function DailyDigestBanner({
         .filter(Boolean)
         .sort()
         .pop();
+    const cnyPending = pending.filter((l) => l.currency === "CNY");
+    const cnyMin = cnyPending.flatMap((l) => l.options ?? []).map((o) => o.price).filter((p): p is number => p != null);
     const parts = [
       `${active.length}段`,
       `${ticketedCount}段已出票`,
       `${pending.length}段待订（${directLegs}段有直飞${noneLegs ? ` · ${noneLegs}段实查无直飞` : ""}${queryLegs ? ` · ${queryLegs}段待查询` : ""}）`,
       minIntl != null ? `国际段 $${minIntl}/人起` : null,
       minInter != null ? `城际段 $${minInter}/2人起` : null,
+      cnyPending.length ? `广州${cnyPending.length}组 ¥${Math.min(...cnyMin).toLocaleString("en-US")}/人起` : null,
       `更新于 ${shortT(latest as string) ?? "—"}`,
       staleCount > 0 ? `（旧方案${staleCount}段已停更，未计入）` : null,
     ].filter(Boolean);

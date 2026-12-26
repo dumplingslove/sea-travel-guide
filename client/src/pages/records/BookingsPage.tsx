@@ -313,7 +313,7 @@ function NextActionQueue({
           city?: string;
           type?: string;
           flight?: {
-            carrier?: string; flight?: string; price?: number; cabin?: string; route?: string;
+            carrier?: string; flight?: string; price?: number; cabin?: string; route?: string; currency?: string;
           };
         };
         return { row: r, city: d.city ?? "", type: d.type ?? "attraction", flight: d.flight };
@@ -400,7 +400,7 @@ function NextActionQueue({
           sev: 3,
           cat: "flights",
           icon: "✈️",
-          text: `${f.flight.route ?? ""} ${f.flight.flight} 涨到 $${Math.round(lp)}（收藏时 $${f.flight.price}，+${pct}%），要锁趁早`,
+          text: `${f.flight.route ?? ""} ${f.flight.flight} 涨到 ${f.flight.currency === "CNY" || live?.currency === "CNY" ? "¥" : "$"}${Math.round(lp).toLocaleString("en-US")}（收藏时 ${f.flight.currency === "CNY" ? "¥" : "$"}${f.flight.price.toLocaleString("en-US")}，+${pct}%），要锁趁早`,
           btn: "去看这项",
           go: () => onGoTrackCard(f.row.id),
         });
@@ -653,6 +653,7 @@ function FavoriteActionList({
             carrier?: string; flight?: string; depart?: string; arrive?: string;
             arrivePlusDay?: boolean; price?: number; cabin?: string; route?: string;
             date?: string; priceBasis?: string; queriedAt?: string;
+            currency?: string; carrierCode?: string; depAirport?: string; arrAirport?: string;
           };
         };
         return { row: r, city: d.city ?? "", type: d.type ?? "attraction", flight: d.flight, auto: false as boolean };
@@ -858,7 +859,13 @@ function FavoriteActionList({
           pushTo(legItems, leg.id, f);
           placed = true;
         } else {
-          const idx = stayNodes.findIndex((s) => s.cities.includes(parts[1] ?? ""));
+          /* 无 timeline 腿的航班（如母亲广州→北京）：按收藏日期找覆盖该日的住段，
+             不许按目的地城市名命中行程开头的同名城市段 */
+          const fDate = f.flight?.date ?? "";
+          let idx = fDate
+            ? stayNodes.findIndex((s) => s.start <= fDate && fDate <= s.end && (s.cities.includes(parts[0] ?? "") || s.cities.includes(parts[1] ?? "")))
+            : -1;
+          if (idx < 0) idx = stayNodes.findIndex((s) => s.cities.includes(parts[1] ?? ""));
           if (idx >= 0) {
             pushTo(stayItems, idx, f);
             placed = true;
@@ -1739,6 +1746,7 @@ function HotelTrackDetail({ name }: { name: string }) {
 function FavoritePriceLine({ name, type, city, flight, segs }: { name: string; type: string; city: string; segs: PlanSegment[]; flight?: {
   carrier?: string; flight?: string; depart?: string; arrive?: string; arrivePlusDay?: boolean;
   price?: number; cabin?: string; route?: string; date?: string; priceBasis?: string; queriedAt?: string;
+  currency?: string;
 } }) {
   if (type === "flight") {
     // 2026-10-03：具体航班收藏从航班库实时重查，不再只显示收藏快照
@@ -1750,6 +1758,7 @@ function FavoritePriceLine({ name, type, city, flight, segs }: { name: string; t
       const dateMoved = !!(planDate && flight.date && planDate !== flight.date);
       const snapPrice = flight.price;
       const livePrice = live ? (flight.cabin === "biz" ? live.bizPrice : live.price) : null;
+      const curSym = flight.currency === "CNY" || live?.currency === "CNY" ? "¥" : "$";
       const delta = livePrice != null && snapPrice != null ? Math.round(livePrice - snapPrice) : null;
       /* 历史走势：优先这班自己的序列，不够点时退本段最低价序列 */
       const spark = (() => {
@@ -1768,18 +1777,18 @@ function FavoritePriceLine({ name, type, city, flight, segs }: { name: string; t
           ✈️ <span className="font-semibold">{flight.carrier} {flight.flight}</span>
           <span className="text-gray-500"> {flight.depart}→{flight.arrive}{flight.arrivePlusDay?'+1':''}</span>
           {livePrice != null && live ? (
-            <span> · <span className="font-semibold text-teal-700">${Math.round(livePrice)}</span>
+            <span> · <span className="font-semibold text-teal-700">{curSym}{Math.round(livePrice).toLocaleString("en-US")}</span>
               <span className="text-gray-400"> {flight.cabin==='biz'?'商务':'经济'} · 最新实查 {live.queriedAt}</span>
               {delta != null && delta !== 0 && snapPrice != null && (
                 <span className={delta > 0 ? "text-red-600 font-medium" : "text-green-700 font-medium"}>
-                  {" "}{delta > 0 ? "▲涨" : "▼降"}${Math.abs(delta)}（收藏时${snapPrice}）
+                  {" "}{delta > 0 ? "▲涨" : "▼降"}{curSym}{Math.abs(delta).toLocaleString("en-US")}（收藏时{curSym}{snapPrice.toLocaleString("en-US")}）
                 </span>
               )}
               {delta === 0 && <span className="text-gray-400"> · 与收藏时持平</span>}
             </span>
           ) : (
             <span>
-              {snapPrice != null && <span> · <span className="font-semibold text-teal-700">${snapPrice}</span><span className="text-gray-400"> 收藏时价格</span></span>}
+              {snapPrice != null && <span> · <span className="font-semibold text-teal-700">{curSym}{snapPrice.toLocaleString("en-US")}</span><span className="text-gray-400"> 收藏时价格{flight.priceBasis ? `（${flight.priceBasis}）` : ""}</span></span>}
               {flight.queriedAt && <span className="text-gray-400"> · {flight.queriedAt}</span>}
             </span>
           )}
@@ -1815,7 +1824,7 @@ function FavoritePriceLine({ name, type, city, flight, segs }: { name: string; t
     const cheapest = priced.reduce((a, b) => (a.price ?? Infinity) < (b.price ?? Infinity) ? a : b);
     return (
       <div className="text-xs text-gray-600 mt-1">
-        💰 <span className="font-semibold text-teal-700">${cheapest.price}</span>
+        💰 <span className="font-semibold text-teal-700">{leg.currency === "CNY" ? "¥" : "$"}{cheapest.price?.toLocaleString("en-US")}</span>
         <span className="text-gray-400"> 起 · {cheapest.carrier || ""} · {carrierBaggageLabel(cheapest.flight)} · Google Flights 实查</span>
         {leg.queriedAt && <span className="text-gray-400"> · {leg.queriedAt}</span>}
       </div>
@@ -2549,12 +2558,15 @@ function BudgetSection() {
   const pointsCashEq = 403; /* 凯悦免房券抵柏悦一晚 403（价格库 2026-10-18）；万豪 146,000 分首尔 JW 已作废待退分，不再计入权益 */
   const perksTotal = pointsCashEq + stmtCredits + propertyCredit;
   const netCash = cashTotal - stmtCredits;
-  const unbooked = FLIGHT_LEGS.filter((l) => !l.ticketed && !isVoidFlightLeg(l) && l.options && l.options.length > 0).flatMap((l) => {
+  /* 未订腿估算只并美金腿；人民币腿（广州四组单人价）单列，不许把 ¥ 当 $ 加进预算 */
+  const unbookedAll = FLIGHT_LEGS.filter((l) => !l.ticketed && !isVoidFlightLeg(l) && l.options && l.options.length > 0).flatMap((l) => {
     const priced = (l.options ?? []).filter((o) => o.price != null);
     if (!priced.length) return [];
     const rec = priced.find((o) => o.recommend) ?? priced.reduce((a, b) => ((a.price as number) <= (b.price as number) ? a : b));
-    return [{ route: l.route, price: rec.price as number }];
+    return [{ route: l.route, price: rec.price as number, currency: l.currency ?? "USD" }];
   });
+  const unbooked = unbookedAll.filter((u) => u.currency !== "CNY");
+  const unbookedCny = unbookedAll.filter((u) => u.currency === "CNY");
   const unbookedEst = unbooked.reduce((a, u) => a + u.price, 0);
   const fmt = (n: number) => "$" + n.toLocaleString("en-US", { maximumFractionDigits: 0 });
   const fmt2 = (n: number) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -2700,6 +2712,9 @@ function BudgetSection() {
             <p>外币按各记录留存的折算（2026-10-18 汇率：SGD ≈ 0.7813、THB ≈ 0.02991）；逐条明细点开下方任意预订卡看。PRU 押金到店抵扣账单，菜单费用另结。</p>
             {unbooked.length > 0 && (
               <p>还没订的 {unbooked.length} 腿（{unbooked.map((u) => `${u.route} ≈${fmt(u.price)}`).join("；")}）按航班库当前推荐价估算约 {fmt(unbookedEst)}。</p>
+            )}
+            {unbookedCny.length > 0 && (
+              <p>人民币未订 {unbookedCny.length} 组（{unbookedCny.map((u) => `${u.route} ⭐单人 ¥${u.price.toLocaleString("en-US")}`).join("；")}）组总价见上方待订区，不并入美金估算。</p>
             )}
           </div>
         </>

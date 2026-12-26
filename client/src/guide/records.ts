@@ -46,6 +46,10 @@ export interface FavoriteFlightPart {
   flight?: string;
   route?: string;
   cabin?: string;
+  /* 无航班号候选（广州全量清单列表页未显示航班号）的身份兜底字段 */
+  depart?: string;
+  depAirport?: string;
+  arrAirport?: string;
 }
 
 export function favoriteIdentityKey(
@@ -58,6 +62,13 @@ export function favoriteIdentityKey(
     const no = flight.flight.replace(/\s+/g, "").toUpperCase();
     const route = (flight.route ?? "").replace(/\s+/g, "");
     if (no) return `flight|${route}|${no}|${flight.cabin ?? "eco"}`;
+  }
+  /* 无航班号的候选（2026-12-27 广州全量清单）：身份 = 航线+航司+出发时刻+起降机场+舱位，
+     不许退回标题/空键——否则同航线 68 班无号候选全撞成一条收藏 */
+  if (type === "flight" && flight?.depart) {
+    const route = (flight.route ?? "").replace(/\s+/g, "");
+    const carrier = (flight.carrier ?? "").replace(/\s+/g, "");
+    return `flight|${route}|${carrier}@${flight.depart}${flight.depAirport ?? ""}-${flight.arrAirport ?? ""}|${flight.cabin ?? "eco"}`;
   }
   const name = (title ?? "").replace(/[\s　]+/g, "").toLowerCase();
   return `${type}|${city ?? ""}|${name}`;

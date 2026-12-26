@@ -777,6 +777,9 @@ function flightOvernightOf(f: RecFlightLike): boolean {
    排序键：不过夜优先 → 上午出发（06:00–12:00）优先 → 出发越早越优先 → 价格越低越优先。
    只有当天班次全部过夜时才推荐过夜班（首尔→西雅图 AS120 已出票是既定事实，不走推荐）。 */
 function recommendedFlight<T extends RecFlightLike>(flights: T[]): T | null {
+  /* 显式选定/首选（广州四组）优先于规则推荐，不许规则换掉用户已选定的班次 */
+  const explicit = flights.find(f => (f as { recommend?: boolean }).recommend);
+  if (explicit) return explicit;
   let best: T | null = null;
   let bestKey: [number, number, number, number] | null = null;
   for(const f of flights){
@@ -898,9 +901,9 @@ function calDayLegs(): Record<string, CalDayLeg[]> {
   if (ret.seaDate) flight("ICN-SEA", "首尔→西雅图", ret.seaDate);
   return out;
 }
-interface FlightDbFlight { airline: string; flight: string|null; dep: string; arr: string; duration: string; price_usd?: number|null; business_price_usd?: number|null; via?: string }
+interface FlightDbFlight { airline: string; flight: string|null; dep: string; arr: string; duration: string; price_usd?: number|null; business_price_usd?: number|null; price_cny?: number|null; recommend?: boolean; pick_label?: string; via?: string }
 interface FlightDbDay {
-  economy_usd?: number|null; business_usd?: number|null;
+  economy_usd?: number|null; business_usd?: number|null; economy_cny?: number|null; currency?: string; queried_label?: string;
   economy_price_basis?: string; business_price_basis?: string;
   economy_queried_at?: string; business_queried_at?: string;
   nonstop_flights?: FlightDbFlight[];
@@ -910,7 +913,7 @@ interface FlightDbDay {
   onestop_economy_price_basis?: string; onestop_business_price_basis?: string;
   onestop_economy_queried_at?: string; onestop_business_queried_at?: string;
 }
-interface TripFlightLeg { results: number; eco: number|null; biz: number|null; basis: string; carriers: string[]; direct: boolean; queriedAt: string; flights: {airline:string;flight:string;dep:string;arr:string;duration:string;price:number|null;bizPrice:number|null;via?:string}[]; onestopResults: number; onestopEco: number|null; onestopBiz: number|null; onestopBasis: string; onestopQueriedAt: string; onestopFlights: {airline:string;flight:string;dep:string;arr:string;duration:string;price:number|null;bizPrice:number|null;via:string}[] }
+interface TripFlightLeg { results: number; eco: number|null; biz: number|null; basis: string; carriers: string[]; direct: boolean; queriedAt: string; currency: string; flights: {airline:string;flight:string;dep:string;arr:string;duration:string;price:number|null;bizPrice:number|null;recommend?:boolean;pickLabel?:string;via?:string}[]; onestopResults: number; onestopEco: number|null; onestopBiz: number|null; onestopBasis: string; onestopQueriedAt: string; onestopFlights: {airline:string;flight:string;dep:string;arr:string;duration:string;price:number|null;bizPrice:number|null;via:string}[] }
 /* 大行程转场航班实查（只看直飞）：从 Google Flights 航班库按 "<航段代码>|<日期>" 构建。
    库里没有该日期 = 还没查过 → "待查询"；库里有但直飞为 0 = 实查确认无直飞 → "暂无直飞"。 */
 /* 规划逻辑就绪标志：init 执行到末尾才置 true。在此之前数据集回调不许触发重渲染
@@ -927,13 +930,14 @@ for(const [code, seg] of Object.entries(flightDbJson.segments)){
     const of=d.onestop_flights||[];
     TRIP_FLIGHTS[`${code}|${date}`]={
       results: nf.length,
-      eco: d.economy_usd ?? null,
+      eco: d.economy_usd ?? d.economy_cny ?? null,
+      currency: d.currency === "CNY" ? "CNY" : "USD",
       biz: d.business_usd ?? null,
       basis: d.economy_price_basis || d.business_price_basis || "",
       carriers: [...new Set(nf.map(f=>f.airline))],
       direct: nf.length>0,
-      queriedAt: (d.economy_queried_at || d.business_queried_at || "").slice(0,10),
-      flights: nf.map(f=>({airline:f.airline, flight:f.flight??"", dep:f.dep, arr:f.arr, duration:f.duration||"", price:(f.price_usd??null) as number|null, bizPrice:(f.business_price_usd??null) as number|null})),
+      queriedAt: d.queried_label || (d.economy_queried_at || d.business_queried_at || "").slice(0,10),
+      flights: nf.map(f=>({airline:f.airline, flight:f.flight??"", dep:f.dep, arr:f.arr, duration:f.duration||"", price:(f.price_usd??f.price_cny??null) as number|null, bizPrice:(f.business_price_usd??null) as number|null, recommend:f.recommend, pickLabel:f.pick_label})),
       /* 一次转机（2026-09-28 用户：回西雅图三段） */
       onestopResults: of.length,
       onestopEco: d.onestop_economy_usd ?? null,
@@ -1080,9 +1084,10 @@ function tripFlightCard(key: string, label: string){
   if(!d.direct) return wrap("⚪ 暂无直飞","none",
     d.onestopResults?`🔄 一次转机 ${d.onestopResults}班`:"",
     `<p class="tfi-note">Google Flights 实查确认当天无直飞${d.queriedAt?`（${d.queriedAt}）`:""}。</p>${onestopHtml}`);
+  const curSym=d.currency==="CNY"?"¥":"$";
   const prices: string[]=[];
-  if(d.eco!=null) prices.push(`<span class="tfi-price">经济 <b>$${d.eco}</b></span>`);
-  if(d.biz!=null) prices.push(`<span class="tfi-price">商务 <b>$${d.biz}</b></span>`);
+  if(d.eco!=null) prices.push(`<span class="tfi-price">经济 <b>${curSym}${d.eco.toLocaleString("en-US")}</b></span>`);
+  if(d.biz!=null) prices.push(`<span class="tfi-price">商务 <b>${curSym}${d.biz.toLocaleString("en-US")}</b></span>`);
   /* 推荐航班（2026-10-13 用户规则：早上飞+不过夜优先）：置顶 + ⭐ 标记，摘要里直接写推荐结论 */
   const rec=recommendedFlight(d.flights);
   const recBadge=rec?(flightOvernightOf(rec)
@@ -1094,16 +1099,16 @@ function tripFlightCard(key: string, label: string){
   const rows=ordered.map(f=>{
     const dh=depHour(f.dep);
     const redeye=!isNaN(dh)&&dh<6;
-    const pe=f.price!=null?`<span class="tfi-fprice">经济 $${f.price}</span>`:`<span class="tfi-fprice na">经济 —</span>`;
-    const pb=f.bizPrice!=null?`<span class="tfi-fprice biz">商务 $${f.bizPrice}</span>`:`<span class="tfi-fprice na">商务 —</span>`;
+    const pe=f.price!=null?`<span class="tfi-fprice">经济 ${curSym}${f.price.toLocaleString("en-US")}</span>`:`<span class="tfi-fprice na">经济 —</span>`;
+    const pb=f.bizPrice!=null?`<span class="tfi-fprice biz">商务 ${curSym}${f.bizPrice.toLocaleString("en-US")}</span>`:`<span class="tfi-fprice na">商务 —</span>`;
     const al=isReturnSea&&f.airline?`<span class="tfi-airline">${airlineName(f.airline)}</span>`:"";
     const dur=f.duration?`<span class="tfi-dur">${isReturnSea?durationCn(f.duration):f.duration}</span>`:"";
-    return `<li${f===rec?` class="rec"`:""}>${f===rec?`<span class="tfi-rec">⭐ 推荐</span>`:""}${al}<span class="tfi-no">${f.flight}</span><span class="tfi-nonstop">✈️ 直飞</span><span class="tfi-times">${f.dep} → ${f.arr.replace("+1","+1天")}</span>${dur}${redeye?`<span class="tfi-redeye">🌙 红眼</span>`:""}<span class="tfi-fprices">${pe}${pb}</span></li>`;
+    return `<li${f===rec?` class="rec"`:""}>${f===rec?`<span class="tfi-rec">${f.pickLabel||"⭐ 推荐"}</span>`:""}${al}<span class="tfi-no">${f.flight}</span><span class="tfi-nonstop">✈️ 直飞</span><span class="tfi-times">${f.dep} → ${f.arr.replace("+1","+1天")}</span>${dur}${redeye?`<span class="tfi-redeye">🌙 红眼</span>`:""}<span class="tfi-fprices">${pe}${pb}</span></li>`;
   }).join("");
   return wrap(`🟢 ${d.results}班直飞`,"ok",`${timeRange(d.flights)} ${rec?recBadge:fitBadge(d.flights)}`,
     `<div class="tfi-prices">${prices.join("")||"价格待查"}${d.basis?`<span class="tfi-basis">（${d.basis}）</span>`:""}</div>
     ${d.carriers.length?`<div class="tfi-carriers">${d.carriers.map(c=>airlineName(c)).join(" / ")}</div>`:""}
-    <div class="tfi-flcap">各航班整单价（经济 / 商务）</div>
+    <div class="tfi-flcap">${d.currency==="CNY"?"各航班单人含税价（经济，商务未查询）":"各航班整单价（经济 / 商务）"}</div>
     <ul class="tfi-flights">${rows}</ul>
     ${d.queriedAt?`<div class="tfi-src">Google Flights ${d.queriedAt} 实查 · 非实时价，出票前重查</div>`:""}${onestopHtml}`);
 }

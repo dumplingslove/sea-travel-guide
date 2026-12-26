@@ -1488,7 +1488,7 @@ export function TodayBookedSection({
   if (unbookedLeg) {
     const opt = recommendOpt(unbookedLeg);
     const label = opt
-      ? `${unbookedLeg.route} 未订，推荐 ${opt.flight} ${opt.depart}→${opt.arrive} $${opt.price} · ${carrierBaggageLabel(opt.flight)}`
+      ? `${unbookedLeg.route} 未订，${opt.pickLabel ?? "推荐"} ${opt.flight} ${opt.depart}→${opt.arrive} ${unbookedLeg.currency === "CNY" ? "¥" : "$"}${opt.price?.toLocaleString("en-US")} · ${carrierBaggageLabel(opt.flight || opt.carrierCode || "")}`
       : `${unbookedLeg.route} 未订`;
     rows.push({
       key: `unbooked-${unbookedLeg.route}`,

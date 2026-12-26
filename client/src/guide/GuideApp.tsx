@@ -990,7 +990,20 @@ function FlightLegOptions({leg, selKey, onSelectFlight}:{leg:FlightLegInfo; selK
  const ecoState=eco&&eco.length?'ok':(leg.flightState??(leg.queriedAt?'none':'pending')); /* 2026-10-27 类别2修复：此前只凭 queriedAt 派生——已出票腿 options/queriedAt 均为 null 会被误判 pending（见下方 ticketed 分支），实查无直飞但 queriedAt 为空的腿也会误判 pending；改以 refreshLegFromDb 维护的 flightState 为准，无 flightState 才回退旧启发式 */
  const bizState=biz&&biz.length?'ok':(leg.flightState==='pending'?'pending':leg.flightState==='none'?'none':(!biz?'pending':'none'));
  const opts=(cabin==='eco'?eco:biz)??[];
- const sorted=[...opts].sort((a,b)=>depMinutes(a.depart)-depMinutes(b.depart));
+ const curSym=leg.currency==='CNY'?'¥':'$';
+ /* 2026-12-27 用户：全量候选进预定筛选，筛选排序权利在用户——排序（出发/价格/到达）
+    + 筛选（航司/机场/时段/只看⭐与收藏），默认出发时间全量显示，不替用户筛。
+    东南亚段同控件（选项少时不渲染，零回归）。 */
+ const [sortBy,setSortBy]=useState<'dep'|'price'|'arr'>('dep');
+ const [fCarrier,setFCarrier]=useState('');
+ const [fAirport,setFAirport]=useState('');
+ const [fPeriod,setFPeriod]=useState('');
+ const [fPickOnly,setFPickOnly]=useState(false);
+ const carrierList=[...new Set(opts.map(o=>o.carrier))];
+ const airportList=[...new Set(opts.flatMap(o=>[o.depAirport,o.arrAirport]).filter(Boolean) as string[])];
+ const periodOf=(o:FlightOption)=>{const m=depMinutes(o.depart);return m<360?'redeye':m<720?'morning':m<1080?'afternoon':'evening';};
+ const shownOpts=opts.filter(o=>(!fCarrier||o.carrier===fCarrier)&&(!fAirport||o.depAirport===fAirport||o.arrAirport===fAirport)&&(!fPeriod||periodOf(o)===fPeriod)&&(!fPickOnly||o.recommend||o.selected));
+
  /* 2026-10-17 用户：预定这边也要提供最新价格——与价格追踪同源同口径：
     每个航班选项先按（航段，日期，航班号）查航班库最新实查价（liveFlightQuote），
     查到就用库价展示，查不到才用静态快照价；订阅 flight_db 数据集，
@@ -1002,7 +1015,7 @@ function FlightLegOptions({leg, selKey, onSelectFlight}:{leg:FlightLegInfo; selK
     收藏可能从不同入口存入，两个写法都查。 */
  const { data: favData } = useQuery({ queryKey: ["records"], queryFn: listRecords });
  const favKeys = useMemo(() => new Set((favData?.records ?? []).filter(r => r.kind === 'favorite').map(r => favoriteIdentityOfRecord(r))), [favData]);
- const isFavOf = (o: FlightOption) => [leg.route, leg.dbSeg].filter(Boolean).some(rt => favKeys.has(favoriteIdentityKey('flight', '', '', { flight: o.flight, route: rt as string, cabin })));
+ const isFavOf = (o: FlightOption) => [leg.route, leg.dbSeg].filter(Boolean).some(rt => favKeys.has(favoriteIdentityKey('flight', '', '', { flight: o.flight, route: rt as string, cabin, carrier: o.carrier, depart: o.depart, depAirport: o.depAirport, arrAirport: o.arrAirport })));
  const livePriceOf=(o:FlightOption,cb:'eco'|'biz'):number|null=>{
    if(!leg.dbSeg||!leg.date)return null;
    const q=liveFlightQuote(leg.dbSeg,leg.date,o.flight)??liveFlightQuote(leg.dbSeg,leg.date,o.flight.replace(/\s+/g,''));
@@ -1010,13 +1023,14 @@ function FlightLegOptions({leg, selKey, onSelectFlight}:{leg:FlightLegInfo; selK
    return cb==='eco'?q.price:q.bizPrice;
  };
  const priceOf=(o:FlightOption,cb:'eco'|'biz')=>livePriceOf(o,cb)??o.price;
+ const sorted=[...shownOpts].sort((a,b)=>sortBy==='price'?((priceOf(a,cabin)??Infinity)-(priceOf(b,cabin)??Infinity))||depMinutes(a.depart)-depMinutes(b.depart):sortBy==='arr'?(depMinutes(a.arrive)+(a.arrivePlusDay?1440:0))-(depMinutes(b.arrive)+(b.arrivePlusDay?1440:0)):depMinutes(a.depart)-depMinutes(b.depart));
  const minOf=(os:FlightOption[],cb:'eco'|'biz')=>{const ps=os.map(o=>priceOf(o,cb)).filter((p):p is number=>p!=null);return ps.length?Math.round(Math.min(...ps)):null;};
  const ecoMin=eco&&eco.length?minOf(eco,'eco'):null;
  const bizMin=biz&&biz.length?minOf(biz,'biz'):null;
- const rec=sorted.find(o=>o.recommend);
+ const rec=opts.find(o=>o.recommend);
  const seen:string[]=[];const reps:string[]=[];
- sorted.forEach(o=>{const k=Object.keys(CARRIER_REPUTATION).find(x=>o.carrier.indexOf(x)===0);if(k&&!seen.includes(k)){seen.push(k);reps.push(`${o.carrier}：${CARRIER_REPUTATION[k]}${CARRIER_FEATURES[k]?`｜特色：${CARRIER_FEATURES[k]}`:''}${carrierPointsTag(o.carrier)?`｜${carrierPointsTag(o.carrier)}`:''}`);}});
- const unknown=[...new Set(sorted.map(o=>o.carrier))].filter(c=>!Object.keys(CARRIER_REPUTATION).some(k=>c.indexOf(k)===0));
+ opts.forEach(o=>{const k=Object.keys(CARRIER_REPUTATION).find(x=>o.carrier.indexOf(x)===0);if(k&&!seen.includes(k)){seen.push(k);reps.push(`${o.carrier}：${CARRIER_REPUTATION[k]}${CARRIER_FEATURES[k]?`｜特色：${CARRIER_FEATURES[k]}`:''}${carrierPointsTag(o.carrier)?`｜${carrierPointsTag(o.carrier)}`:''}`);}});
+ const unknown=[...new Set(opts.map(o=>o.carrier))].filter(c=>!Object.keys(CARRIER_REPUTATION).some(k=>c.indexOf(k)===0));
  const curState=cabin==='eco'?ecoState:bizState;
  /* 2026-10-27 类别2修复：已出票腿先判 ticketed（与 planner-logic/预订弹窗同口径）——此前 8 条已出票腿 options=null 被渲染成「⏳ 航班待查询」，与同卡「✅ 已出票」表头自相矛盾。已出票以出票邮件为准，只渲染确认信息，不渲染泛搜索的舱位页签/待查询空状态。本分支位于全部 hooks 之后。 */
  if(leg.ticketed) return <div className="flightoptions">
@@ -1025,19 +1039,27 @@ function FlightLegOptions({leg, selKey, onSelectFlight}:{leg:FlightLegInfo; selK
   <p className="flightsrc">以出票邮件为准{leg.priceBasis?` · 价格口径 ${leg.priceBasis}`:''}</p>
  </div>;
  return <div className="flightoptions">
-  <p className={`flightstatus ${ecoState}`}>{ecoState==='ok'?`🟢 当天 ${eco!.length} 班直飞`:(ecoState==='none'?'⚪ 当天暂无直飞':'⏳ 航班待查询')}{ecoMin!=null?` · 经济舱 $${ecoMin} 起`:''}{bizMin!=null?` · 商务舱 $${bizMin} 起`:''}</p>
+  <p className={`flightstatus ${ecoState}`}>{ecoState==='ok'?`🟢 当天 ${eco!.length} 班直飞`:(ecoState==='none'?'⚪ 当天暂无直飞':'⏳ 航班待查询')}{ecoMin!=null?` · 经济舱 ${curSym}${ecoMin.toLocaleString('en-US')} 起`:''}{bizMin!=null?` · 商务舱 ${curSym}${bizMin.toLocaleString('en-US')} 起`:''}</p>
   <div className="cabintabs" role="tablist" aria-label="舱位选择">
-   <button type="button" role="tab" aria-selected={cabin==='eco'} className={cabin==='eco'?'active':''} onClick={()=>setCabin('eco')}>经济舱{ecoMin!=null?` · $${ecoMin}起`:ecoState==='none'?' · 无':' · 待查'}</button>
-   <button type="button" role="tab" aria-selected={cabin==='biz'} className={cabin==='biz'?'active':''} onClick={()=>setCabin('biz')}>商务舱{bizMin!=null?` · $${bizMin}起`:bizState==='none'?' · 无':' · 待查'}</button>
+   <button type="button" role="tab" aria-selected={cabin==='eco'} className={cabin==='eco'?'active':''} onClick={()=>setCabin('eco')}>经济舱{ecoMin!=null?` · ${curSym}${ecoMin.toLocaleString('en-US')}起`:ecoState==='none'?' · 无':' · 待查'}</button>
+   <button type="button" role="tab" aria-selected={cabin==='biz'} className={cabin==='biz'?'active':''} onClick={()=>setCabin('biz')}>商务舱{bizMin!=null?` · ${curSym}${bizMin.toLocaleString('en-US')}起`:bizState==='none'?' · 无':' · 待查'}</button>
   </div>
   {leg.dbSeg&&SEGMENT_POINTS_HINT[leg.dbSeg]&&<p className="flightpointsline">🧾 {SEGMENT_POINTS_HINT[leg.dbSeg]}（点任意航班的紫色积分标签看明细）</p>}
+  {curState==='ok'&&opts.length>=6&&<div className="flightfilter" style={{display:'flex',gap:6,flexWrap:'wrap',alignItems:'center',margin:'6px 0',fontSize:12}}>
+   <label>排序 <select aria-label="航班排序" value={sortBy} onChange={e=>setSortBy(e.target.value as 'dep'|'price'|'arr')}><option value="dep">出发时间</option><option value="price">价格低→高</option><option value="arr">到达时间</option></select></label>
+   <label>航司 <select aria-label="按航司筛选" value={fCarrier} onChange={e=>setFCarrier(e.target.value)}><option value="">全部航司</option>{carrierList.map(c=><option key={c} value={c}>{c}</option>)}</select></label>
+   {airportList.length>2&&<label>机场 <select aria-label="按机场筛选" value={fAirport} onChange={e=>setFAirport(e.target.value)}><option value="">全部机场</option>{airportList.map(c=><option key={c} value={c}>{c}</option>)}</select></label>}
+   <label>时段 <select aria-label="按出发时段筛选" value={fPeriod} onChange={e=>setFPeriod(e.target.value)}><option value="">全部时段</option><option value="morning">上午</option><option value="afternoon">下午</option><option value="evening">晚上</option><option value="redeye">红眼（6点前）</option></select></label>
+   <label style={{display:'inline-flex',gap:3,alignItems:'center'}}><input type="checkbox" checked={fPickOnly} onChange={e=>setFPickOnly(e.target.checked)}/>只看⭐选定/首选</label>
+   <span style={{color:'#6b7280'}}>显示 {sorted.length}/{opts.length} 班</span>
+  </div>}
   {curState==='ok'?<ul className="flighttimeline">{sorted.map((o,oi)=>{const dur=flightDur(o);const flightName=`${o.carrier} ${o.flight} ${leg.route} ${o.depart}→${o.arrive}`;const lp=livePriceOf(o,cabin);const shownPrice=lp??o.price;const isFav=isFavOf(o);const rowKey=`${leg.dbSeg??leg.route}|${o.carrier}|${o.flight}|${cabin}`;return <li key={oi} className={`${o.recommend?'rec':''}${isFav?' fav':''}${selKey===rowKey?' selflight':''}`} style={{cursor:onSelectFlight?'pointer':undefined}} title={onSelectFlight?'点这张票，顶部地图联动高亮它的航线':undefined} onClick={onSelectFlight?(e)=>{if((e.target as HTMLElement).closest('button, a, details, summary, input, textarea, select'))return;onSelectFlight(rowKey,o.depAirport??segCodesForMap[0]??'',o.arrAirport??segCodesForMap[1]??'',`${o.carrier} ${o.flight} ${leg.route}`);}:undefined}>
     <div className="ft-times"><b>{o.depart}</b><span className="ft-line" aria-hidden="true"><i/></span><b>{o.arrive}{o.arrivePlusDay?'+1':''}</b></div>
-    <div className="ft-meta"><span className="ft-flight">{o.carrier} {o.flight}{(o.stops??0)>0&&o.via?` · 经${o.via}中转`:''}</span><span style={{color:'#92400e',fontWeight:600}}>{carrierBaggageLabel(o.flight)}</span>{(o.depAirport==='PKX'||o.depAirport==='DMK'||o.arrAirport==='PKX'||o.arrAirport==='DMK')&&<span style={{color:'#b45309',fontWeight:600}}>{[o.depAirport==='PKX'?'大兴出发':o.depAirport==='DMK'?'廊曼出发':null,o.arrAirport==='PKX'?'落大兴':o.arrAirport==='DMK'?'落廊曼':null].filter(Boolean).join(' · ')}</span>}{dur&&<span className="ft-dur">飞行 {dur}</span>}{isRedEye(o)&&<em className="ft-redeye">🌙 红眼</em>}{o.recommend&&<em className="fo-rec">推荐</em>}{isFav&&<em className="fo-fav">♥ 已收藏</em>}<PointsTag text={o.carrier} seg={leg.dbSeg}/><CashTipChip text={o.carrier} seg={leg.dbSeg}/><FlightBuyLink text={o.carrier}/></div>
-    <div className="ft-side">{shownPrice!=null?<b className="fo-price">${Math.round(shownPrice)}</b>:<b className="fo-price" style={{fontSize:13,color:'#92400e'}}>价格待查</b>}{lp!=null&&<span style={{color:'#0f766e',fontSize:11,fontWeight:600}}>最新实查</span>}{(()=>{const fare=[o.refundable==='yes'?'可退':o.refundable==='no'?'不可退':null,o.changeable==='yes'?'可改':o.changeable==='no'?'不可改':null,carrierCheckedLabel(o.flight)].filter(Boolean).join('·');return fare?<span className="fo-fare">{fare}</span>:null;})()}<FavButton name={flightName} city="" type="flight" extra={{flight:{carrier:o.carrier,flight:o.flight,depart:o.depart,arrive:o.arrive,arrivePlusDay:!!o.arrivePlusDay,price:shownPrice!=null?Math.round(shownPrice):null,cabin,route:leg.route,date:leg.date,priceBasis:leg.priceBasis,queriedAt:leg.queriedAt}}}/></div>
+    <div className="ft-meta"><span className="ft-flight">{o.carrier} {o.flight}{(o.stops??0)>0&&o.via?` · 经${o.via}中转`:''}</span><span style={{color:'#92400e',fontWeight:600}}>{carrierBaggageLabel(o.flight||o.carrierCode||'')}</span>{o.note&&<span style={{color:'#b45309'}}>{o.note}</span>}{(o.depAirport==='PKX'||o.depAirport==='DMK'||o.arrAirport==='PKX'||o.arrAirport==='DMK')&&<span style={{color:'#b45309',fontWeight:600}}>{[o.depAirport==='PKX'?'大兴出发':o.depAirport==='DMK'?'廊曼出发':null,o.arrAirport==='PKX'?'落大兴':o.arrAirport==='DMK'?'落廊曼':null].filter(Boolean).join(' · ')}</span>}{dur&&<span className="ft-dur">飞行 {dur}</span>}{isRedEye(o)&&<em className="ft-redeye">🌙 红眼</em>}{o.recommend&&<em className="fo-rec">{o.pickLabel??'推荐'}</em>}{isFav&&<em className="fo-fav">♥ 已收藏</em>}{leg.currency!=='CNY'&&<><PointsTag text={o.carrier} seg={leg.dbSeg}/><CashTipChip text={o.carrier} seg={leg.dbSeg}/><FlightBuyLink text={o.carrier}/></>}</div>
+    <div className="ft-side">{shownPrice!=null?<b className="fo-price">{curSym}{Math.round(shownPrice).toLocaleString('en-US')}</b>:<b className="fo-price" style={{fontSize:13,color:'#92400e'}}>价格待查</b>}{lp!=null&&<span style={{color:'#0f766e',fontSize:11,fontWeight:600}}>最新实查</span>}{(()=>{const fare=[o.refundable==='yes'?'可退':o.refundable==='no'?'不可退':null,o.changeable==='yes'?'可改':o.changeable==='no'?'不可改':null,carrierCheckedLabel(o.flight||o.carrierCode||'')].filter(Boolean).join('·');return fare?<span className="fo-fare">{fare}</span>:null;})()}<FavButton name={flightName} city="" type="flight" extra={{flight:{carrier:o.carrier,flight:o.flight,depart:o.depart,arrive:o.arrive,arrivePlusDay:!!o.arrivePlusDay,price:shownPrice!=null?Math.round(shownPrice):null,cabin,route:leg.route,date:leg.date,priceBasis:leg.priceBasis,queriedAt:leg.queriedAt,currency:leg.currency??'USD',carrierCode:o.carrierCode,depAirport:o.depAirport,arrAirport:o.arrAirport}}}/></div>
    </li>;})}</ul>
   :<p className="flightempty">{curState==='none'?(cabin==='eco'?'Google Flights 实查确认：当天无直飞。':'Google Flights 实查确认：当天无商务舱直飞（多为廉航执飞，无商务舱）。'):'航班待查询：Google Flights 航班库正在逐日填充，当前日期暂无实查数据，不能据此推断当天无直飞。'}</p>}
-  {cabin==='eco'&&rec&&rec.recommendReason&&<p className="forecwhy">👉 推荐 {rec.carrier} {rec.flight}（{rec.depart}→{rec.arrive}{rec.arrivePlusDay?'+1':''}）：{rec.recommendReason}</p>}
+  {cabin==='eco'&&rec&&rec.recommendReason&&<p className="forecwhy">👉 {rec.pickLabel??'推荐'} {rec.carrier} {rec.flight}（{rec.depart}→{rec.arrive}{rec.arrivePlusDay?'+1':''}）：{rec.recommendReason}</p>}
   {(reps.length>0||unknown.length>0)&&<details className="flightreput"><summary><b>航司口碑与特色</b>（{seen.length+unknown.length} 家，点开看）</summary><p>{reps.length?reps.join('；')+'。':''}{unknown.map(u=>`${u}：暂无口碑数据`).join('；')}</p></details>}
   <p className="flightsrc">Google Flights {leg.queriedAt?`实查 ${leg.queriedAt}`:ecoState==='none'?'实查确认无直飞':'待查询'} · 价格口径 {leg.priceBasis??'2成人总价'}{leg.stale?' · ⚠️旧方案已停更':''} · {CARRIER_BAGGAGE_NOTE}</p>
  </div>;
@@ -1048,8 +1070,9 @@ export function Flights({onBook, mapStickyTop}:{onBook?:OnBook; mapStickyTop?:nu
  /* 吸顶联动地图的选中航班（2026-10-17 用户：点哪张票，顶部地图高亮哪条航线；再点取消） */
  const [mapSel,setMapSel]=useState<{key:string;dep:string;arr:string;label:string}|null>(null);
  const handleSelectFlight=(key:string,dep:string,arr:string,label:string)=>{ if(!dep||!arr)return; setMapSel(prev=>prev&&prev.key===key?null:{key,dep,arr,label}); };
- /** 航段以 FLIGHT_LEGS 为唯一数据源（当前 11 段全量：去程西雅图→北京 1 段、亚洲段 8 段、
-  * 回程 2 段——西安→首尔、首尔→西雅图 AS120 已出票；段数以 bookingTimeline.ts 头注为准）：
+ /** 航段以 FLIGHT_LEGS 为唯一数据源（当前 15 段全量：去程西雅图→北京 1 段、亚洲段 8 段、
+  * 广州四组 4 段（2026-12-27 接入，全量候选在此筛选）、回程 2 段——西安→首尔作废待退改、
+  * 首尔→西雅图 AS120 已出票；段数以 bookingTimeline.ts 头注为准）：
   * 每日航班刷新任务更新它的日期与直飞选项，这里自动同步；
   * 与「预订行动」时间线、页顶每日动态横幅同一来源。
   * 旧逻辑按行程规划的城市对推导航段，硬编码了旧 13 天行程的 6 段结构
@@ -1094,12 +1117,15 @@ export function Flights({onBook, mapStickyTop}:{onBook?:OnBook; mapStickyTop?:nu
  },[segments]);
  const midCount=legs.filter(l=>l.kind==='城际直飞').length;
  const countryLabel=countries.join('、');
- const legPager=usePaged(legs,5,'个航段');
+ /* 行程页摘要卡直达某组航程：?leg=pek-can 时展开全部航段并滚到该卡（2026-12-27） */
+ const focusLeg=typeof window!=='undefined'?new URLSearchParams(window.location.search).get('leg'):null;
+ const legPager=usePaged(legs,5,'个航段',!!focusLeg);
+ useEffect(()=>{if(!focusLeg)return;const t=setTimeout(()=>{document.getElementById(`flight-leg-${focusLeg}`)?.scrollIntoView({block:'start'});},350);return ()=>clearTimeout(t);},[focusLeg]);
  const sourceLine='航段与直飞选项由 Google Flights 实查维护；每条航班优先显示航班库最新实查价（与价格追踪同源），出票前重查退改';
  const checkedCount=legs.filter(l=>{const f=l.leg;return !f.stale&&!f.ticketed&&(f.flightState?f.flightState!=='pending':!!((f.options&&f.options.length)||f.queriedAt));}).length; /* 2026-10-27 类别2修复：已实查计数改认 flightState——none 腿 queriedAt 为空此前不计数、pending 腿残留静态 queriedAt 此前误计数；已出票腿不计入 Google 实查口径（与此前其 options/queriedAt 均为 null 时不计数一致） */
  const staleCount=legs.filter(l=>l.leg.stale||isVoidFlightLeg(l.leg)).length;
  const activeCount=legs.length-staleCount;
- return <div className="page"><PageHero eyebrow="FLIGHT PLAN" title="航班信息" summary="各段移动按出发日期排布，与每日航班刷新同步。未确认航班号、实时票价与库存不会被写成事实。" image={bangkokImg}/><section className="sectionblock"><div className="sectiontitle"><h2>航段总览</h2><p>出票后把航班号、时间与确认号存进"我的预订" · 已实查 {checkedCount}/{activeCount} 段（Google Flights 持续更新中{staleCount>0?`；旧方案 ${staleCount} 段已停更，不计入`:""}）</p></div><div className="flightsummary"><article><b>{legs.length}</b><span>个航段</span></article><article><b>{midCount}</b><span>段城际直飞</span></article><article><b>{countries.length}</b><span>个入境国家（{countryLabel}）</span></article></div><FlightsRouteMap legs={legs.map(l=>l.leg)} sel={mapSel?{dep:mapSel.dep,arr:mapSel.arr,label:mapSel.label}:null} stickyTop={mapStickyTop??64}/><div className="flightgrid">{legPager.visible.map(l=>{const i=legs.indexOf(l);return <article key={l.id}><header><span>FLIGHT {String(i+1).padStart(2,'0')}</span><em>{isVoidFlightLeg(l.leg)?"⚠️ 作废·待退改":l.leg.ticketed?"✅ 已出票":l.leg.stale?"⚠️ 旧方案已停更":"待预订"}</em></header><h3>{l.title}</h3>{l.date?<p className="flightdate">📅 {planDateFull(l.date)}</p>:<p className="flightdate">📅 日期待定</p>}<strong>{l.kind}</strong><p>{l.desc}</p>{isVoidFlightLeg(l.leg)&&<p className="stalewhy">⚠️ 本段已作废待退改（2026-12-26 计划变更改广州 4 晚、首尔只转机），不计入已出票/待订；退改办完前保留此卡作行动项。</p>}{l.leg.stale&&<p className="stalewhy">旧方案已停更，本候选价格不再刷新，仅供参考。</p>}<FlightLegOptions leg={l.leg} selKey={mapSel?.key??null} onSelectFlight={handleSelectFlight}/><dl><div><dt>出票前</dt><dd>核验日期与机场</dd></div><div><dt>出票后</dt><dd>保存航班号与确认号</dd></div></dl>{onBook&&!isVoidFlightLeg(l.leg)&&<div className="cardactions"><button className="solid" onClick={()=>onBook({bkind:'transport',name:l.title,date:l.date||undefined,day:l.day})}>记录预订</button>{/* 2026-10-03 用户：不再收藏整条航段，只收藏具体航班（每条航班选项上的收藏按钮保留） */}</div>}</article>})}</div>{legPager.toggle}</section><div className="notice"><h2>航司口碑速览</h2><p>{AIRLINE_REPUTATION}</p></div><section className="checklistband"><h2>每段都要核对</h2><div><span>航站楼</span><span>托运行李额</span><span>入境与过境要求</span><span>末班接驳</span><span>取消与改签</span></div></section><Source>{sourceLine}</Source></div>}
+ return <div className="page"><PageHero eyebrow="FLIGHT PLAN" title="航班信息" summary="各段移动按出发日期排布，与每日航班刷新同步。未确认航班号、实时票价与库存不会被写成事实。" image={bangkokImg}/><section className="sectionblock"><div className="sectiontitle"><h2>航段总览</h2><p>出票后把航班号、时间与确认号存进"我的预订" · 已实查 {checkedCount}/{activeCount} 段（Google Flights 持续更新中{staleCount>0?`；旧方案 ${staleCount} 段已停更，不计入`:""}）</p></div><div className="flightsummary"><article><b>{legs.length}</b><span>个航段</span></article><article><b>{midCount}</b><span>段城际直飞</span></article><article><b>{countries.length}</b><span>个入境国家（{countryLabel}）</span></article></div><FlightsRouteMap legs={legs.map(l=>l.leg)} sel={mapSel?{dep:mapSel.dep,arr:mapSel.arr,label:mapSel.label}:null} stickyTop={mapStickyTop??64}/><div className="flightgrid">{legPager.visible.map(l=>{const i=legs.indexOf(l);return <article key={l.id} id={`flight-leg-${l.id}`} style={focusLeg===l.id?{outline:'2px solid #0f766e',outlineOffset:2}:undefined}><header><span>FLIGHT {String(i+1).padStart(2,'0')}</span><em>{isVoidFlightLeg(l.leg)?"⚠️ 作废·待退改":l.leg.ticketed?"✅ 已出票":l.leg.stale?"⚠️ 旧方案已停更":(l.leg.options??[]).some(o=>o.selected)?"⭐ 已选定·待订":(l.leg.options??[]).some(o=>o.pickLabel)?"⭐ 首选·待选":"待预订"}</em></header><h3>{l.title}</h3>{l.date?<p className="flightdate">📅 {planDateFull(l.date)}</p>:<p className="flightdate">📅 日期待定</p>}<strong>{l.kind}</strong><p>{l.desc}</p>{isVoidFlightLeg(l.leg)&&<p className="stalewhy">⚠️ 本段已作废待退改（2026-12-26 计划变更改广州 4 晚、首尔只转机），不计入已出票/待订；退改办完前保留此卡作行动项。</p>}{l.leg.stale&&<p className="stalewhy">旧方案已停更，本候选价格不再刷新，仅供参考。</p>}<FlightLegOptions leg={l.leg} selKey={mapSel?.key??null} onSelectFlight={handleSelectFlight}/><dl><div><dt>出票前</dt><dd>核验日期与机场</dd></div><div><dt>出票后</dt><dd>保存航班号与确认号</dd></div></dl>{onBook&&!isVoidFlightLeg(l.leg)&&<div className="cardactions"><button className="solid" onClick={()=>onBook({bkind:'transport',name:l.title,date:l.date||undefined,day:l.day})}>记录预订</button>{/* 2026-10-03 用户：不再收藏整条航段，只收藏具体航班（每条航班选项上的收藏按钮保留） */}</div>}</article>})}</div>{legPager.toggle}</section><div className="notice"><h2>航司口碑速览</h2><p>{AIRLINE_REPUTATION}</p></div><section className="checklistband"><h2>每段都要核对</h2><div><span>航站楼</span><span>托运行李额</span><span>入境与过境要求</span><span>末班接驳</span><span>取消与改签</span></div></section><Source>{sourceLine}</Source></div>}
 
 export function Transport({scopeCities}:{scopeCities?:string[]}){const {segments:planSegs}=usePlanScope();const planCities=useMemo(()=>{const s:string[]=[];planSegs.forEach(x=>{if(!s.includes(x.city))s.push(x.city)});return s;},[planSegs]);const tabList=useMemo(()=>{if(scopeCities&&scopeCities.length){const s=scopeCities.filter(c=>cities.includes(c));if(s.length)return s;}const rest=cities.filter(c=>!planCities.includes(c));return [...planCities,...rest];},[planCities,scopeCities]);const [mcity,setMcity]=useState(tabList[0]!);useEffect(()=>{if(!tabList.includes(mcity))setMcity(tabList[0]!);},[tabList,mcity]);
 
@@ -1473,7 +1499,7 @@ export function FavButton({name,city,type,extra}:{name:string;city:string;type:'
   const { data } = useQuery({ queryKey: ["records"], queryFn: listRecords });
   /* 2026-10-17 用户：判重不许再用显示标题（标题写法随数据源变，同一航班两种标题就漏检出重复收藏）。
      一律按语义身份（favoriteIdentityKey：航班=航线+航班号+舱位，地点=类型+城市+名称）判重。 */
-  const myKey = favoriteIdentityKey(type, city, name, type === 'flight' ? (extra?.flight as { flight?: string; route?: string; cabin?: string } | undefined) ?? null : null);
+  const myKey = favoriteIdentityKey(type, city, name, type === 'flight' ? (extra?.flight as { flight?: string; route?: string; cabin?: string; carrier?: string; depart?: string; depAirport?: string; arrAirport?: string } | undefined) ?? null : null);
   const done = (data?.records ?? []).some(r=>r.kind==='favorite'&&favoriteIdentityOfRecord(r)===myKey);
   const onClick=async()=>{
     if(saving)return;setSaving(true);setErrMsg(null);
