@@ -1120,7 +1120,7 @@ export function Flights({onBook, mapStickyTop}:{onBook?:OnBook; mapStickyTop?:nu
  /* 行程页摘要卡直达某组航程：?leg=pek-can 时展开全部航段并滚到该卡（2026-12-27） */
  const focusLeg=typeof window!=='undefined'?new URLSearchParams(window.location.search).get('leg'):null;
  const legPager=usePaged(legs,5,'个航段',!!focusLeg);
- useEffect(()=>{if(!focusLeg)return;const t=setTimeout(()=>{document.getElementById(`flight-leg-${focusLeg}`)?.scrollIntoView({block:'start'});},350);return ()=>clearTimeout(t);},[focusLeg]);
+ useEffect(()=>{if(!focusLeg)return;const t=setTimeout(()=>{const el=document.getElementById(`flight-leg-${focusLeg}`);if(!el)return;/* 直达定位避开粘性航班地图条（2026-12-27 verifier 打回：卡头被地图条遮挡）：按地图条实测高度+吸顶偏移设 scrollMarginTop 再滚 */const wrap=document.querySelector('.flightsmapwrap') as HTMLElement|null;const off=(mapStickyTop??64)+(wrap?wrap.offsetHeight:0)+12;el.style.scrollMarginTop=`${off}px`;el.scrollIntoView({block:'start'});},350);return ()=>clearTimeout(t);},[focusLeg,mapStickyTop]);
  const sourceLine='航段与直飞选项由 Google Flights 实查维护；每条航班优先显示航班库最新实查价（与价格追踪同源），出票前重查退改';
  const checkedCount=legs.filter(l=>{const f=l.leg;return !f.stale&&!f.ticketed&&(f.flightState?f.flightState!=='pending':!!((f.options&&f.options.length)||f.queriedAt));}).length; /* 2026-10-27 类别2修复：已实查计数改认 flightState——none 腿 queriedAt 为空此前不计数、pending 腿残留静态 queriedAt 此前误计数；已出票腿不计入 Google 实查口径（与此前其 options/queriedAt 均为 null 时不计数一致） */
  const staleCount=legs.filter(l=>l.leg.stale||isVoidFlightLeg(l.leg)).length;

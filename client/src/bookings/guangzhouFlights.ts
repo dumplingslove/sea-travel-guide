@@ -1,5 +1,7 @@
 /**
- * 广州四组航程全量候选航班（2026-12-26 晚 Google Flights 实查，单人含税 CNY）。
+ * 广州四组航程全量候选航班（候选单人含税 CNY 为 2026-12-26 晚 Google Flights 实查；
+ * ⭐ 选定/首选班次单人价 2026-12-27 按各组实际人数同查复核：CA1379 ¥1,111（2成人总价 ¥2,213）、
+ * HU7857 ¥2,240（2大1小总价 ¥5,570）、CZ337 ¥1,887（2大1小总价 ¥5,181）、CA1360 ¥800（1成人）。
  * 本文件由脚本从 chinaDays.ts 原 GUANGZHOU_FLIGHT_OPTIONS 全量清单程序生成，
  * 并与云端预订记录 id 140–143 details 的全量清单逐行对账一致（68/19/6/68=161 班）；
  * 禁止手打转录、禁止替用户筛选：早班/红眼/赶不上衔接/代码共享多条全部保留，
@@ -65,7 +67,7 @@ export const GUANGZHOU_PEK_CAN_OPTIONS: FlightOption[] = [
   { carrier: "中国东方航空", carrierCode: "MU", flight: "", depart: "18:30", arrive: "21:45", durationMins: 195, depAirport: "PKX", arrAirport: "CAN", stops: 0, price: 1703, refundable: "not stated", changeable: "not stated" },
   { carrier: "中国南方航空", carrierCode: "CZ", flight: "", depart: "18:30", arrive: "21:45", durationMins: 195, depAirport: "PKX", arrAirport: "CAN", stops: 0, price: 3260, refundable: "not stated", changeable: "not stated" },
   { carrier: "中国国际航空", carrierCode: "CA", flight: "", depart: "19:15", arrive: "22:25", durationMins: 190, depAirport: "PKX", arrAirport: "CAN", stops: 0, price: 807, refundable: "not stated", changeable: "not stated" },
-  { carrier: "中国国际航空", carrierCode: "CA", flight: "CA1379", depart: "19:15", arrive: "22:45", durationMins: 210, depAirport: "PEK", arrAirport: "CAN", stops: 0, price: 1100, refundable: "not stated", changeable: "not stated", recommend: true, selected: true, pickLabel: "⭐ 已选定·待订", recommendReason: "已选定CA1379，办完证下午从容、首都机场" },
+  { carrier: "中国国际航空", carrierCode: "CA", flight: "CA1379", depart: "19:15", arrive: "22:45", durationMins: 210, depAirport: "PEK", arrAirport: "CAN", stops: 0, price: 1111, refundable: "not stated", changeable: "not stated", recommend: true, selected: true, pickLabel: "⭐ 已选定·待订", recommendReason: "已选定CA1379，办完证下午从容、首都机场" },
   { carrier: "中国东方航空", carrierCode: "MU", flight: "", depart: "19:30", arrive: "22:45", durationMins: 195, depAirport: "PKX", arrAirport: "CAN", stops: 0, price: 1703, refundable: "not stated", changeable: "not stated" },
   { carrier: "中国南方航空", carrierCode: "CZ", flight: "", depart: "19:30", arrive: "22:45", durationMins: 195, depAirport: "PKX", arrAirport: "CAN", stops: 0, price: 3260, refundable: "not stated", changeable: "not stated" },
   { carrier: "海南航空", carrierCode: "HU", flight: "", depart: "19:30", arrive: "22:55", durationMins: 205, depAirport: "PEK", arrAirport: "CAN", stops: 0, price: 3570, refundable: "not stated", changeable: "not stated" },
@@ -137,7 +139,7 @@ export const GUANGZHOU_CAN_PEK_OPTIONS: FlightOption[] = [
   { carrier: "中国南方航空", carrierCode: "CZ", flight: "", depart: "11:00", arrive: "14:00", durationMins: 180, depAirport: "CAN", arrAirport: "PKX", stops: 0, price: 3260, refundable: "not stated", changeable: "not stated" },
   { carrier: "厦门航空", carrierCode: "MF", flight: "", depart: "11:00", arrive: "14:00", durationMins: 180, depAirport: "CAN", arrAirport: "PKX", stops: 0, price: 1214, refundable: "not stated", changeable: "not stated" },
   { carrier: "海南航空", carrierCode: "HU", flight: "", depart: "11:15", arrive: "14:15", durationMins: 180, depAirport: "CAN", arrAirport: "PEK", stops: 0, price: 3570, refundable: "not stated", changeable: "not stated" },
-  { carrier: "中国国际航空", carrierCode: "CA", flight: "CA1360", depart: "11:40", arrive: "14:55", durationMins: 195, depAirport: "CAN", arrAirport: "PEK", stops: 0, price: 806, refundable: "not stated", changeable: "not stated", recommend: true, pickLabel: "⭐ 首选·待选", recommendReason: "推荐CA1360，睡醒吃早餐再走、首都机场" },
+  { carrier: "中国国际航空", carrierCode: "CA", flight: "CA1360", depart: "11:40", arrive: "14:55", durationMins: 195, depAirport: "CAN", arrAirport: "PEK", stops: 0, price: 800, refundable: "not stated", changeable: "not stated", recommend: true, pickLabel: "⭐ 首选·待选", recommendReason: "推荐CA1360，睡醒吃早餐再走、首都机场" },
   { carrier: "中国东方航空", carrierCode: "MU", flight: "", depart: "11:50", arrive: "14:50", durationMins: 180, depAirport: "CAN", arrAirport: "PKX", stops: 0, price: 735, refundable: "not stated", changeable: "not stated" },
   { carrier: "厦门航空", carrierCode: "MF", flight: "", depart: "11:50", arrive: "14:50", durationMins: 180, depAirport: "CAN", arrAirport: "PKX", stops: 0, price: 1241, refundable: "not stated", changeable: "not stated" },
   { carrier: "中国联合航空", carrierCode: "KN", flight: "", depart: "11:50", arrive: "14:50", durationMins: 180, depAirport: "CAN", arrAirport: "PKX", stops: 0, price: 1703, refundable: "not stated", changeable: "not stated", note: "低成本航司，托运可能另付" },

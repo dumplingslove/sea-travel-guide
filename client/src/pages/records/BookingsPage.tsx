@@ -1778,7 +1778,7 @@ function FavoritePriceLine({ name, type, city, flight, segs }: { name: string; t
           <span className="text-gray-500"> {flight.depart}→{flight.arrive}{flight.arrivePlusDay?'+1':''}</span>
           {livePrice != null && live ? (
             <span> · <span className="font-semibold text-teal-700">{curSym}{Math.round(livePrice).toLocaleString("en-US")}</span>
-              <span className="text-gray-400"> {flight.cabin==='biz'?'商务':'经济'} · 最新实查 {live.queriedAt}</span>
+              <span className="text-gray-400"> {flight.cabin==='biz'?'商务':'经济'} · 最新实查 {live.queriedAt}{flight.priceBasis ? ` · ${flight.priceBasis}` : curSym === "¥" ? " · 单人含税" : ""}</span>
               {delta != null && delta !== 0 && snapPrice != null && (
                 <span className={delta > 0 ? "text-red-600 font-medium" : "text-green-700 font-medium"}>
                   {" "}{delta > 0 ? "▲涨" : "▼降"}{curSym}{Math.abs(delta).toLocaleString("en-US")}（收藏时{curSym}{snapPrice.toLocaleString("en-US")}）
@@ -2249,6 +2249,16 @@ function BookingsCalendar() {
         </Fragment>
       );
     });
+  const renderLoosePendingEvs = (pendEvs: CalEvent[]) =>
+    pendEvs.filter((e) => e.kind === "flight").map((e, i) => {
+      const fm = flightNoOf(e);
+      const route = e.title.split("·")[0]?.trim() ?? e.title;
+      return (
+        <span key={`lp${i}`} className="wz-legpill" style={{ background: "#fef3c7", color: "#92400e" }}>
+          ✈️ ⏳ {pendingLabel(e.status)} {fm ? `${fm} ` : ""}{route}
+        </span>
+      );
+    });
   const renderLegPills = (legs: CalLegLike[] | undefined, evs: CalEvent[], pendEvs: CalEvent[] = []) => {
     if (!legs) return null;
     const { flightEvs, match, used } = pairLegEvents(legs, evs);
@@ -2277,10 +2287,22 @@ function BookingsCalendar() {
       return <span key={li} className="wz-legpill no">✈️ ❗ {l.label} {em}</span>;
     });
     const extraEvs = flightEvs.filter((_, i) => !used.has(i));
+    /* 未匹配到 timeline 腿的待订航班也要露面（2026-12-27 verifier 打回：母亲 1/1
+       广州→北京 CA1360 不在 timeline 腿里，格子里被静默丢掉，只在点开明细才看得到） */
+    const extraPend = pend.flightEvs.filter((_, i) => !pend.used.has(i));
     return (
       <>
         {pills}
         {extraEvs.length > 0 && renderLooseFlightEvs(extraEvs)}
+        {extraPend.map((e, i) => {
+          const fm = flightNoOf(e);
+          const route = e.title.split("·")[0]?.trim() ?? e.title;
+          return (
+            <span key={`xp${i}`} className="wz-legpill" style={{ background: "#fef3c7", color: "#92400e" }}>
+              ✈️ ⏳ {pendingLabel(e.status)} {fm ? `${fm} ` : ""}{route}
+            </span>
+          );
+        })}
       </>
     );
   };
@@ -2369,7 +2391,7 @@ function BookingsCalendar() {
                     {city != null && <span className="wz-calcity">{isPlane ? "🌙 飞机上过夜" : city}</span>}
                     {isPlane && city != null && <span className="wz-calnote">白天在{city}</span>}
                     {renderLegPills(tr, dayEvents, dayPending)}
-                    {!tr && renderLooseFlightEvs(dayEvents)}
+                    {!tr && renderLooseFlightEvs(dayEvents)}{!tr && renderLoosePendingEvs(dayPending)}
                     {nonHotel.filter((e) => e.kind !== "flight" && e.kind !== "restaurant").length > 0 && (
                       <span className="wz-calleg" style={{ color: "#64748b" }}>{nonHotel.filter((e) => e.kind !== "flight" && e.kind !== "restaurant").map((e) => kindMeta[e.kind].icon).join(" ")} {nonHotel.find((e) => e.kind !== "flight" && e.kind !== "restaurant")!.title}</span>
                     )}
@@ -2410,7 +2432,7 @@ function BookingsCalendar() {
                         <span className="wz-calrowhead"><span>{mo2}/{dom} · 周{wdNames[dowOf(k)]}</span><span>{isPlane ? "🌙 飞机上过夜" : city ?? ""}</span></span>
                         {isPlane && city != null && <span className="wz-calnote">白天在{city}</span>}
                         {renderLegPills(tr, dayEvents, dayPending)}
-                        {!tr && renderLooseFlightEvs(dayEvents)}
+                        {!tr && renderLooseFlightEvs(dayEvents)}{!tr && renderLoosePendingEvs(dayPending)}
                         {nonHotel.filter((e) => e.kind !== "flight" && e.kind !== "restaurant").length > 0 && (
                           <span className="wz-calleg" style={{ color: "#64748b" }}>{nonHotel.filter((e) => e.kind !== "flight" && e.kind !== "restaurant").map((e) => kindMeta[e.kind].icon).join(" ")} {nonHotel.find((e) => e.kind !== "flight" && e.kind !== "restaurant")!.title}</span>
                         )}
@@ -2626,7 +2648,7 @@ function BudgetSection() {
             <div className="rounded-xl bg-blue-50 border border-blue-100 p-3">
               <div className="text-[11px] text-blue-700">全订齐预计</div>
               <div className="text-xl font-bold text-blue-900">{fmt(cashTotal + unbookedEst)}</div>
-              <div className="text-[11px] text-blue-500">含未订 {unbooked.length} 腿估算 {fmt(unbookedEst)}</div>
+              <div className="text-[11px] text-blue-500">含未订 {unbooked.length} 腿估算 {fmt(unbookedEst)}{unbookedCny.length > 0 ? `；人民币未订 ${unbookedCny.length} 组不并入美金估算（见下方注脚）` : ""}</div>
             </div>
           </div>
           {/* 积分 · credit · 省了多少 */}
