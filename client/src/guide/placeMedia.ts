@@ -214,6 +214,31 @@ import img213 from './assets/places/seoul-tosokchon.jpg';
 import img214 from './assets/places/seoul-gwanghwamun-market.jpg';
 import img215 from './assets/places/seoul-cheonggyecheon.jpg';
 import img216 from './assets/places/seoul-jdot.jpg';
+import img217 from './assets/places/a7ac8e67719f.jpg';
+import img218 from './assets/places/e582cfce642d.jpg';
+import img219 from './assets/places/8bc65fbea188.jpg';
+import img220 from './assets/places/388c1a99a5dd.jpg';
+import img221 from './assets/places/131e6dc58834.jpg';
+import img222 from './assets/places/28cca5a64faf.jpg';
+import img223 from './assets/places/8c7a74ed5fa2.jpg';
+import img224 from './assets/places/5292e29e8510.jpg';
+import img225 from './assets/places/d9da02ab27e8.jpg';
+import img226 from './assets/places/8afe88b8f68e.jpg';
+import img227 from './assets/places/5d1ca1736ef8.jpg';
+import img228 from './assets/places/cbd31d785765.jpg';
+import img229 from './assets/places/bd8d221c70f6.jpg';
+import img230 from './assets/places/8545bac9991b.jpg';
+import img231 from './assets/places/f0aa2ae2923e.jpg';
+import img232 from './assets/places/a168a3d8f145.jpg';
+import img233 from './assets/places/e42fd527f3fe.jpg';
+import img234 from './assets/places/e0a830959ba5.jpg';
+import img235 from './assets/places/494b35e6049f.jpg';
+import img236 from './assets/places/a66fe0cbd7e4.jpg';
+import img237 from './assets/places/cbe44df53629.jpg';
+import img238 from './assets/places/d4430a078fc4.jpg';
+import img239 from './assets/places/5faa17b9c959.jpg';
+import img240 from './assets/places/c8186a5a7d08.jpg';
+import img241 from './assets/places/2fe29d20553e.jpg';
 import momTrisKitchen from './assets/places/mom-tris-kitchen.jpg';
 import hokkien888 from './assets/galleries/888-hokkien/2.png';
 import auntieGaikLean from './assets/places/auntie-gaik-lean.jpg';
@@ -439,6 +464,31 @@ const index:Record<string,string>={
   "景点|胡志明市|红教堂":img190,
   "景点|胡志明市|统一宫":img191,
   "景点|胡志明市|阮惠步行街":img192,
+  "酒店|广州|长隆熊猫酒店":img217,
+  "酒店|广州|广州海心沙英迪格酒店":img218,
+  "餐厅|广州|泮溪酒家":img219,
+  "餐厅|广州|银灯食府":img220,
+  "餐厅|广州|陶陶居总店":img221,
+  "餐厅|广州|点都德":img222,
+  "餐厅|广州|广州酒家文昌总店":img223,
+  "餐厅|广州|白天鹅宏图府":img224,
+  "餐厅|广州|炳胜品味珠江新城店":img225,
+  "餐厅|广州|惠食佳滨江大公馆":img226,
+  "餐厅|广州|常来小聚高德置地店":img227,
+  "餐厅|广州|熊猫餐厅":img228,
+  "餐厅|广州|熊猫自助餐厅":img229,
+  "餐厅|广州|滋粥楼":img230,
+  "餐厅|广州|南信牛奶甜品专家":img231,
+  "餐厅|广州|芬芳甜品":img232,
+  "景点|广州|长隆野生动物世界":img233,
+  "景点|广州|长隆飞鸟乐园":img234,
+  "景点|广州|广州塔":img235,
+  "景点|广州|海心沙亚运公园":img236,
+  "景点|广州|沙面岛":img237,
+  "景点|广州|永庆坊":img238,
+  "景点|广州|陈家祠":img239,
+  "景点|广州|花城广场":img240,
+  "景点|广州|广州白云国际机场":img241,
 };
 export function getPlaceImage(kind:'酒店'|'餐厅'|'景点',item:Item){return index[`${kind}|${item.city}|${item.name}`]}
 export const placeImageCount=Object.keys(index).length;

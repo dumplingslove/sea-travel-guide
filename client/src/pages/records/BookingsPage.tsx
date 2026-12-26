@@ -2590,11 +2590,15 @@ function FinalBookingsList({ onEdit }: { onEdit: (id: number) => void }) {
     /* 机票卡在线值机入口（2026-12-05 用户）：点开即航司官网值机页，凭确认号 + 姓办理 */
     checkInUrl?: string | null;
     checkInCode?: string | null;
+    /* 待订/待选（2026-12-26 用户：预订详情不能空——未订的也要有完整详情卡） */
+    pending?: boolean;
+    /* 状态机/死线（2026-12-26 双模型 review） */
+    status?: string;
+    deadlineAt?: string;
   }
 
   const items: FinalItem[] = [];
   const confirmed = rows
-    .filter((r) => r.done)
     .map((r) => ({ row: r, data: parseBookingBody(r.body) }));
   for (const { row, data } of confirmed) {
     const fl = BOOKING_FIELD_LABEL[data.bkind];
@@ -2645,17 +2649,40 @@ function FinalBookingsList({ onEdit }: { onEdit: (id: number) => void }) {
          与日历当天明细同口径）——买法建议只留在预定筛选/价格追踪 */
       pointsTag: null,
       pointsText: null,
+      pending: !row.done || data.status === "pending_cancel",
+      status: data.status,
+      deadlineAt: data.deadlineAt,
     });
   }
-  items.sort((a, b) => a.sortDate.localeCompare(b.sortDate));
+  const visibleItems = items.filter((it) => it.status !== "archived");
+  visibleItems.sort((a, b) => a.sortDate.localeCompare(b.sortDate));
+  const pendingItems = visibleItems.filter((it) => it.pending)
+    .sort((a, b) => (a.deadlineAt ?? "9999").localeCompare(b.deadlineAt ?? "9999"));
+  const confirmedItems = visibleItems.filter((it) => !it.pending);
 
   return (
     <div className="mb-6">
+      {pendingItems.length > 0 && (
+        <div className="bg-amber-50 border-2 border-amber-300 rounded-xl p-4 mb-4">
+          <div className="flex items-center justify-between mb-1">
+            <h3 className="font-bold text-gray-900">⏳ 待订 / 待选</h3>
+            <span className="text-xs bg-amber-200 text-amber-800 px-2 py-0.5 rounded-full font-medium">
+              {pendingItems.length} 项还没订
+            </span>
+          </div>
+          <p className="text-xs text-gray-500">
+            已选定或推荐的机票、酒店都在这里，价格、乘客、行李、备选和下一步逐项写清；点开看全部细节，订好后确认号回填、自动转到下方已确认
+          </p>
+        </div>
+      )}
+      <div className="space-y-2.5 mb-6">
+        {pendingItems.map((it) => renderFinalCard(it))}
+      </div>
       <div className="bg-emerald-50 border-2 border-emerald-300 rounded-xl p-4 mb-4">
         <div className="flex items-center justify-between mb-1">
           <h3 className="font-bold text-gray-900">✅ 最终预定</h3>
           <span className="text-xs bg-emerald-200 text-emerald-800 px-2 py-0.5 rounded-full font-medium">
-            {items.length} 项已确认
+            {confirmedItems.length} 项已确认
           </span>
         </div>
         <p className="text-xs text-gray-500">
@@ -2664,7 +2691,7 @@ function FinalBookingsList({ onEdit }: { onEdit: (id: number) => void }) {
       </div>
 
       {loading && <p className="text-sm text-gray-400 mb-4">正在同步预订记录…</p>}
-      {!loading && !items.length && (
+      {!loading && !confirmedItems.length && (
         <div className="bg-gray-50 border border-dashed border-gray-300 rounded-xl p-4 text-center">
           <p className="text-sm text-gray-500">还没有最终预定</p>
           <p className="text-xs text-gray-400 mt-1">
@@ -2674,13 +2701,20 @@ function FinalBookingsList({ onEdit }: { onEdit: (id: number) => void }) {
       )}
 
       <div className="space-y-2.5">
-        {items.map((it) => {
+        {confirmedItems.map((it) => renderFinalCard(it))}
+      </div>
+    </div>
+  );
+
+  function renderFinalCard(it: FinalItem) {
           const isOpen = openKey === it.key;
           return (
             <div
               key={it.key}
               className={`bg-white rounded-xl border-2 px-4 py-3 ${
-                isOpen ? "border-emerald-500" : "border-emerald-200"
+                it.pending
+                  ? isOpen ? "border-amber-500" : "border-amber-300"
+                  : isOpen ? "border-emerald-500" : "border-emerald-200"
               }`}
               style={it.isFlight ? { borderLeft: "6px solid #6366f1" } : undefined}
             >
@@ -2695,7 +2729,12 @@ function FinalBookingsList({ onEdit }: { onEdit: (id: number) => void }) {
                       <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${it.badgeCls}`}>
                         {it.kindLabel}
                       </span>
-                      {it.isFlight && (
+                      {it.pending ? (
+                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${it.status === "pending_cancel" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800"}`}>
+                          {it.status === "pending_cancel" ? "⚠️ 作废·待退改" : it.status === "pending" ? "⏳ 已选定·待订" : "⏳ 待订/待选"}
+                          {it.deadlineAt ? ` · 死线 ${it.deadlineAt.slice(5, 10)} ${it.deadlineAt.slice(11, 16)}` : ""}
+                        </span>
+                      ) : it.isFlight && (
                         <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">✅ 已出票</span>
                       )}
                       <span className="text-sm font-bold text-gray-900">{it.title}</span>
@@ -2720,7 +2759,7 @@ function FinalBookingsList({ onEdit }: { onEdit: (id: number) => void }) {
                 </div>
               </button>
               {/* 机票卡在线值机入口（2026-12-05 用户）：放按钮外层，点链接不触发卡片收起；凭确认号 + 姓办理 */}
-              {it.isFlight && it.checkInUrl && (
+              {!it.pending && it.isFlight && it.checkInUrl && (
                 <div className="mt-2 flex items-center gap-2 flex-wrap">
                   <a
                     href={it.checkInUrl}
@@ -2772,10 +2811,7 @@ function FinalBookingsList({ onEdit }: { onEdit: (id: number) => void }) {
               )}
             </div>
           );
-        })}
-      </div>
-    </div>
-  );
+  }
 }
 
 function BookingsInner() {
@@ -2915,10 +2951,10 @@ function BookingsInner() {
   };
   /** 行程规划里定好的城市+日期：预订页只看这些（机票看定好的时间，酒店/餐厅看定好的城市和日期） */
   const { segments } = usePlanScope();
-  /* 2026-10-03 用户：国内城市（北京/西安）不用管，预订页只看国外城市。大行程固定国外城市：新加坡/首尔 + 向导里的东南亚城市 */
+  /* 2026-10-03 用户：国内城市（北京/西安）不用管；2026-12-26 广州全家4晚纳入预订页（机票/酒店/餐厅都要选订），故广州与新加坡/首尔同列固定城市 */
   const planCities = useMemo(() => {
     const wizardCities = segments.map((s) => s.city);
-    const bigTripCities = ["新加坡", "首尔"];
+    const bigTripCities = ["新加坡", "首尔", "广州"];
     const all = [...bigTripCities];
     for (const c of wizardCities) {
       if (!all.includes(c)) all.push(c);

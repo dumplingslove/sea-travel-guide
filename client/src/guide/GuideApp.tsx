@@ -49,6 +49,7 @@ import hcmImg from './assets/cities/ho-chi-minh.jpg';
 import phuquocImg from './assets/cities/phu-quoc.jpg';
 import singaporeImg from './assets/cities/singapore.jpg';
 import seoulImg from './assets/cities/seoul.jpg';
+import guangzhouImg from './assets/cities/guangzhou.jpg';
 import { readPlannerCache, loadPlannerPlan, type LoadedPlan } from './plannerSchedule';
 
 type Tab='航班'|'交通'|'酒店'|'餐厅'|'景点'|'实用信息'|'我的预订'|'游记'|'信息来源搜索状态'|'旅行研究';
@@ -147,8 +148,8 @@ function AuthorName({ userId }: { userId: string | null }) {
 }
 
 const tabs:Tab[]=['航班','交通','酒店','餐厅','实用信息','信息来源搜索状态','我的预订','游记'];
-const accents:Record<string,string>={'曼谷':'#0c7890','清迈':'#a66c25','普吉':'#18877f','槟城':'#ad5833','吉隆坡':'#405d82','胡志明市':'#a0443d','富国岛':'#287a6d','新加坡':'#a83748','首尔':'#5b4a9e'};
-const cityImages:Record<string,string>={'曼谷':bangkokImg,'清迈':chiangmaiImg,'普吉':phuketImg,'槟城':penangImg,'吉隆坡':klImg,'胡志明市':hcmImg,'富国岛':phuquocImg,'新加坡':singaporeImg,'首尔':seoulImg};
+const accents:Record<string,string>={'曼谷':'#0c7890','清迈':'#a66c25','普吉':'#18877f','槟城':'#ad5833','吉隆坡':'#405d82','胡志明市':'#a0443d','富国岛':'#287a6d','新加坡':'#a83748','首尔':'#5b4a9e','广州':'#b3541e','北京':'#8a3324','西安':'#6b5b2e'};
+const cityImages:Record<string,string>={'曼谷':bangkokImg,'清迈':chiangmaiImg,'普吉':phuketImg,'槟城':penangImg,'吉隆坡':klImg,'胡志明市':hcmImg,'富国岛':phuquocImg,'新加坡':singaporeImg,'首尔':seoulImg,'广州':guangzhouImg};
 const route:[string,string,string][]=[['曼谷','3天','12/12–14'],['清迈','2天','12/15–16'],['普吉','3天','12/17–19'],['槟城','2天','12/20–21'],['吉隆坡','2天','12/22–23'],['胡志明市','2天','12/24–25'],['富国岛','3天','12/26–28'],['新加坡','3天','12/29–31']];
 /** 预订入口回调：各 tab 的卡片/详情弹窗点“预订”时打开 BookingDialog */
 type OnBook=(p:BookingPreset)=>void;

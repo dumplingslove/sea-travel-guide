@@ -35,6 +35,7 @@ import {
 import { bareName } from "@/bookings/nameMatch";
 import { attractions, hotels, restaurants, type Item } from "@/guide/data";
 import { parseBookingBody, type BookingData } from "@/bookings/bookingTypes";
+import { getPlaceImage } from "@/guide/placeMedia";
 
 /**
  * 中国行程页（/china）：北京（两段）+ 西安。
@@ -424,6 +425,28 @@ function DayCard({
       {content && (
         <p className="text-sm font-semibold text-gray-800 mb-2">{content.title}</p>
       )}
+      {(() => {
+        const withImg = stops
+          .map((st) => ({
+            name: st.item.name,
+            isAttraction: !!getPlaceImage("景点", st.item),
+            src:
+              getPlaceImage("景点", st.item) ||
+              getPlaceImage("餐厅", st.item) ||
+              getPlaceImage("酒店", st.item),
+          }))
+          .filter((c) => c.src);
+        const cover =
+          withImg.find((c) => c.isAttraction) || withImg[0];
+        return cover ? (
+          <img
+            src={cover.src}
+            alt={cover.name}
+            loading="lazy"
+            className="w-full h-40 sm:h-52 object-cover rounded-xl mb-3"
+          />
+        ) : null;
+      })()}
       <DayCityBackup
         city={entry.cityZh}
         scheduledNames={scheduledNames}
@@ -522,8 +545,63 @@ function StaticCard({
   );
 }
 
+const SEG_TAB_LABEL: Record<SegKey, string> = {
+  bj1: "北京一段",
+  bj2: "北京二段",
+  xa: "西安",
+  gz: "广州",
+};
+const DEFAULT_SEG_KEY = "china-default-seg";
+
 export default function ChinaItinerary() {
   const { entries, loading } = useChinaEntries();
+  /* 二级导航（2026-12-26 用户）：段落 tab 切换不用长划；可设默认段，
+     打开中国行程默认显示所选段（localStorage 持久化）。 */
+  const [defaultSeg, setDefaultSeg] = useState<SegKey | "all">(() => {
+    try {
+      const v = localStorage.getItem(DEFAULT_SEG_KEY);
+      return v === "bj1" || v === "bj2" || v === "xa" || v === "gz" || v === "all"
+        ? v
+        : "gz";
+    } catch {
+      return "gz";
+    }
+  });
+  const [activeSeg, setActiveSeg] = useState<SegKey | "all">(() => {
+    /* URL ?seg= 优先于默认段，便于分享链接直达某段 */
+    try {
+      const v = new URLSearchParams(location.search).get("seg");
+      if (v === "bj1" || v === "bj2" || v === "xa" || v === "gz" || v === "all") return v;
+    } catch { /* ignore */ }
+    return defaultSeg;
+  });
+  const [headerH, setHeaderH] = useState(57);
+  useEffect(() => {
+    const measure = () => {
+      const h = document.querySelector("header.sticky");
+      if (h) setHeaderH(Math.ceil(h.getBoundingClientRect().height));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
+  const pickSeg = (k: SegKey | "all") => {
+    setActiveSeg(k);
+    try {
+      const u = new URL(location.href);
+      u.searchParams.set("seg", k);
+      history.replaceState(null, "", u.toString());
+    } catch { /* ignore */ }
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+  };
+  const makeDefault = (k: SegKey | "all") => {
+    setDefaultSeg(k);
+    try {
+      localStorage.setItem(DEFAULT_SEG_KEY, k);
+    } catch {
+      /* ignore */
+    }
+  };
   const { rows: bookingRows } = useRecordsData(["booking"]);
   const { rows: favRows } = useRecordsData(["favorite"]);
   // 本城已收藏餐厅名（小写归一化，供备选清单收藏优先排序，与主卡同口径）
@@ -583,12 +661,43 @@ export default function ChinaItinerary() {
         </p>
       </div>
 
+      <div
+        className="sticky z-20 bg-[#f7f4ee]/95 backdrop-blur-sm -mx-4 px-4 py-2 mb-4 border-b border-gray-200"
+        style={{ top: headerH }}
+      >
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {(["all", "bj1", "bj2", "xa", "gz"] as const).map((k) => (
+            <button
+              key={k}
+              onClick={() => pickSeg(k)}
+              className={`px-2.5 py-1.5 rounded-full text-[13px] font-medium border whitespace-nowrap shrink-0 ${
+                activeSeg === k
+                  ? "bg-teal-700 text-white border-teal-700"
+                  : "bg-white text-gray-600 border-gray-200"
+              }`}
+            >
+              {k === "all" ? "全部" : SEG_TAB_LABEL[k]}
+              {defaultSeg === k ? " ★" : ""}
+            </button>
+          ))}
+          <button
+            onClick={() => makeDefault(activeSeg)}
+            disabled={defaultSeg === activeSeg}
+            className="ml-auto px-2.5 py-1.5 rounded-full text-xs font-medium border border-amber-300 bg-amber-50 text-amber-800 whitespace-nowrap shrink-0 disabled:opacity-50"
+          >
+            {defaultSeg === activeSeg ? "★ 已是默认" : "☆ 设为默认"}
+          </button>
+        </div>
+      </div>
+
       {loading && entries.length === 0 ? (
         <p className="text-sm text-gray-500">行程加载中…</p>
       ) : entries.length === 0 ? (
         <p className="text-sm text-gray-500">当前规划里暂无北京/西安的天。</p>
       ) : (
-        (Object.keys(SEG_META) as SegKey[]).map((k) => {
+        (Object.keys(SEG_META) as SegKey[])
+          .filter((k) => activeSeg === "all" || activeSeg === k)
+          .map((k) => {
           const items = groups[k];
           // 西安段计划变更后无逐日卡，只剩静态补充卡，仍要渲染
           if (items.length === 0 && k !== "xa") return null;

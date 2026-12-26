@@ -34,6 +34,16 @@ export interface BookingData {
    * 总价/价格构成/订单号/客票号…），展开区按表格逐行渲染；note 只留真正的补充说明。
    * 2026-10-18 用户：票的信息不要再是一段散文备注，要表格化、有 structure。 */
   details?: Record<string, string>;
+  /** 状态机（2026-12-26 双模型 review）：option 待选 / pending 已选定待订 /
+   * booked 已订 / pending_cancel 作废待退改 / archived 已失效备选。
+   * done 保留作派生（done=true 约等于 booked 或 pending_cancel 的原单）。 */
+  status?: "option" | "pending" | "booked" | "pending_cancel" | "archived";
+  /** 互斥备选组 id：组内一条 booked 后其余应转 archived，不删保留比价记录 */
+  optionGroup?: string;
+  /** 硬死线 ISO（退改/取消/下单截止），驱动预订页告警排序 */
+  deadlineAt?: string;
+  /** 价格查询日 YYYY-MM-DD，过期提示复核 */
+  priceCheckedAt?: string;
 }
 
 export const BOOKING_KIND_LABEL: Record<BookingKind, string> = {
@@ -89,10 +99,10 @@ export function formatBookingBody(d: BookingData): string {
   // 2026-10-14：详情页预订曾把整段住宿区间（入住→退房）塞进餐厅/景点预设，
   // 弹窗不渲染退房字段却照样存下，列表摘要因此把用餐/参观日显示成日期区间。
   const clean: BookingData = { bkind: d.bkind };
-  (["city", "sourceId", "date", "dateEnd", "time", "timeEnd", "guests", "extra", "code", "note"] as const).forEach((k) => {
+  (["city", "sourceId", "date", "dateEnd", "time", "timeEnd", "guests", "extra", "code", "note", "status", "optionGroup", "deadlineAt", "priceCheckedAt"] as const).forEach((k) => {
     if (k === "dateEnd" && d.bkind !== "hotel") return;
     const v = d[k]?.trim();
-    if (v) clean[k] = v;
+    if (v) (clean as unknown as Record<string, string>)[k] = v;
   });
   /* 结构化明细必须在编辑保存时原样保留，否则用户在弹窗里改个日期就会把整张票的明细冲掉 */
   if (d.details && typeof d.details === "object") {
