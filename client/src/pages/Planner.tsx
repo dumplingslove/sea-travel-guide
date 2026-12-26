@@ -37,6 +37,12 @@ export default function Planner() {
     plan.loading && plan.source !== "cloud" && tripStops === null;
   const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<PlannerTab>("trip");
+  /* 吸顶地图遮挡修复：230px 地图 + 页签 + 顶栏常驻吸顶占约 350px，小屏默认收起、
+     只留标题行，点「展开地图」再看；桌面默认展开。收起/展开后 ResizeObserver
+     自动重算 --planner-stack-h，滚动偏移不失效。 */
+  const [mapCollapsed, setMapCollapsed] = useState(
+    () => typeof window !== "undefined" && window.innerWidth < 768,
+  );
   const showMap = searchParams.get("view") === "map";
   const stopsKey = mapStops
     .map((c) => `${c.id}:${c.days[0]}-${c.days[1]}`)
@@ -146,6 +152,14 @@ export default function Planner() {
             <h2 className="text-lg font-bold">
               {planLoadingUnresolved ? "行程加载中…" : `${mapTotalDays}天路线总览`}
             </h2>
+            <button
+              type="button"
+              onClick={() => setMapCollapsed((v) => !v)}
+              aria-expanded={!mapCollapsed}
+              className="ml-auto text-xs font-medium px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white text-gray-600"
+            >
+              {mapCollapsed ? "展开地图 ▾" : "收起地图 ▴"}
+            </button>
             {plan.source === "cloud" && plan.updatedByName && (
               <span className="text-[11px] text-teal-700 bg-teal-50 border border-teal-100 rounded-full px-2 py-0.5">
                 ☁️ 云端已更新
@@ -155,7 +169,9 @@ export default function Planner() {
           {planLoadingUnresolved && (
             <p className="text-sm text-gray-500 mb-2">⏳ 行程加载中…正在读取已保存的行程，下面内容马上会更新。</p>
           )}
-          <TripOverviewMap key={stopsKey} stops={mapStops} mapHeight={230} />
+          {!mapCollapsed && (
+            <TripOverviewMap key={stopsKey} stops={mapStops} mapHeight={230} />
+          )}
         </div>
       </div>
       <div ref={hostRef} style={{ display: "block", minWidth: 0 }} />

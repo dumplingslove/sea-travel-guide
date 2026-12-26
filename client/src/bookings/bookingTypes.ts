@@ -10,6 +10,25 @@
 
 export type BookingKind = "hotel" | "restaurant" | "attraction" | "transport" | "other";
 
+export type BookingStatus = "option" | "pending" | "booked" | "pending_cancel" | "archived";
+
+/**
+ * 作废记录统一判定（2026-12-26 verifier 打回根源修复）：pending_cancel（作废待退改）
+ * 与 archived（已失效备选）的原单 done 仍为 true，此前各消费方只看 done，
+ * 导致作废的 MU853 / 首尔 JW 万豪进日卡「今日已定」、预定日历与预算已订总额。
+ * 铁律：日卡已定 / 日历 / 预算 / 已确认计数一律先过 isVoidBooking 过滤；
+ * 作废记录只在待订区以「作废·待退改」样式出现（退改行动项），不冒充已订。
+ */
+export function isVoidBooking(data: Pick<BookingData, "status"> | BookingStatus | undefined | null): boolean {
+  const s = typeof data === "string" ? data : data?.status;
+  return s === "pending_cancel" || s === "archived";
+}
+
+/** 真已确认 = done 且非作废（作废原单 done=true 不算已确认） */
+export function isConfirmedBooking(done: boolean, data: Pick<BookingData, "status">): boolean {
+  return !!done && !isVoidBooking(data);
+}
+
 export interface BookingData {
   bkind: BookingKind;
   city?: string;
@@ -37,7 +56,7 @@ export interface BookingData {
   /** 状态机（2026-12-26 双模型 review）：option 待选 / pending 已选定待订 /
    * booked 已订 / pending_cancel 作废待退改 / archived 已失效备选。
    * done 保留作派生（done=true 约等于 booked 或 pending_cancel 的原单）。 */
-  status?: "option" | "pending" | "booked" | "pending_cancel" | "archived";
+  status?: BookingStatus;
   /** 互斥备选组 id：组内一条 booked 后其余应转 archived，不删保留比价记录 */
   optionGroup?: string;
   /** 硬死线 ISO（退改/取消/下单截止），驱动预订页告警排序 */

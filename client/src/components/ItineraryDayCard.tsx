@@ -15,6 +15,7 @@ import {
   BOOKING_FIELD_LABEL,
   parseBookingBody,
   bookingSummary,
+  isVoidBooking,
   type BookingData,
 } from "@/bookings/bookingTypes";
 type Stop = { time: string; name: string; detail: string };
@@ -41,7 +42,7 @@ import { useDetailReturn } from "@/components/DetailReturn";
 import { useRecordsData } from "@/pages/records/shared";
 import type { PlanDay } from "@/guide/plannerSchedule";
 import { CITY_ID_BY_ZH } from "@/data/cityCoords";
-import { FLIGHT_LEGS, carrierBaggageLabel, type FlightLegInfo } from "@/bookings/bookingTimeline";
+import { FLIGHT_LEGS, carrierBaggageLabel, isVoidFlightLeg, type FlightLegInfo } from "@/bookings/bookingTimeline";
 import { bareName } from "@/bookings/nameMatch";
 
 /* ============ 每日行程 enrichment：预订/收藏/酒店（2026-10-03 用户模型） ============
@@ -118,6 +119,8 @@ export function buildBookingsByDay(
     } catch {
       return;
     }
+    /* 作废记录（pending_cancel/archived）不挂日卡：原单 done=true 也不进「今日已定」 */
+    if (isVoidBooking(bd)) return;
     const iso = bd.date ? toISODate(bd.date) : null;
     if (!iso) return;
     /* 酒店按住宿区间展开（2026-10-22 用户抓包补修）：酒店记录的 date 是入住日、
@@ -1090,6 +1093,7 @@ export function groupHotelBookings(bookings: DayBooking[], city: string): HotelG
   const groups: HotelGroup[] = [];
   const byKey = new Map<string, HotelGroup>();
   bookings.forEach((b) => {
+    if (isVoidBooking(parseBookingBody(b.body))) return;
     const hit = hotels.find(
       (h) => h.city === city && (b.title.includes(h.name) || h.name.includes(b.title)),
     );
@@ -1304,6 +1308,7 @@ export function DayBookingsSection({
    * 酒店只在「今晚住哪」出现一次；本区只放当天的机票/交通、餐厅、活动类预订。 */
   const visible = bookings.filter((b) => {
     try {
+      if (isVoidBooking(parseBookingBody(b.body))) return false;
       const k = parseBookingBody(b.body).bkind;
       if (k === "hotel") return false;
       if (excludeRestaurant && k === "restaurant") return false;
@@ -1418,6 +1423,14 @@ export function TodayBookedSection({
     ) : (
       <span className="text-xs text-amber-700 bg-amber-100 rounded-full px-2 py-0.5">待预订</span>
     );
+  /* 作废统一过滤：调用方漏滤时这里兜底，作废项不进「今日已定」 */
+  transportBookings = transportBookings.filter((b) => !isVoidBooking(parseBookingBody(b.body)));
+  bookedRests = bookedRests.filter((b) => !isVoidBooking(parseBookingBody(b.body)));
+  hotelGroups = hotelGroups
+    .map((g) => ({ ...g, rooms: g.rooms.filter((r) => !isVoidBooking(parseBookingBody(r.body))) }))
+    .filter((g) => g.rooms.length > 0);
+  if (isVoidFlightLeg(flightLeg)) flightLeg = null;
+  if (isVoidFlightLeg(unbookedLeg)) unbookedLeg = null;
   /* 已出票航段是否已有交通记录覆盖（有则只渲染记录行，不重复渲染腿行）——航司代码可能含数字（如 9C） */
   const legFlightNo = flightLeg?.note?.match(/[A-Z0-9]{2}\d{2,4}/)?.[0];
   const legCovered =
@@ -2109,7 +2122,7 @@ export function ItineraryDayCard({
   const shownFlightLeg = (() => {
     if (!transferRoute) return null;
     const leg = FLIGHT_LEGS.find((l) => l.route === transferRoute);
-    if (!leg || !leg.ticketed) return null;
+    if (!leg || !leg.ticketed || isVoidFlightLeg(leg)) return null;
     if (leg.date && leg.date !== transferDate) return null;
     return leg;
   })();
@@ -2118,7 +2131,7 @@ export function ItineraryDayCard({
   const unbookedLeg = (() => {
     if (!transferRoute) return null;
     const leg = FLIGHT_LEGS.find((l) => l.route === transferRoute);
-    if (!leg || leg.ticketed) return null;
+    if (!leg || leg.ticketed || isVoidFlightLeg(leg)) return null;
     if (leg.date && leg.date !== transferDate) return null;
     const [from, to] = transferRoute.split("→").map((s) => s.trim());
     const covered = transportBookings.some(

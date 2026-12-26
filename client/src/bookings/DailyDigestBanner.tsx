@@ -12,11 +12,11 @@
 import { useMemo } from "react";
 import { hotels, restaurants, attractions } from "@/guide/data";
 import { getLiveHotelPrice, livePriceDatasetStatus } from "@/guide/hotelLivePrices";
-import { FLIGHT_LEGS } from "@/bookings/bookingTimeline";
+import { FLIGHT_LEGS, isVoidFlightLeg } from "@/bookings/bookingTimeline";
 import { useAvailabilityWithStatus, fmtChecked } from "@/components/DayPlaceDetails";
 import { useDatasetsVersion } from "@/lib/datasets";
 import { useRecordsData } from "@/pages/records/shared";
-import { parseBookingBody } from "@/bookings/bookingTypes";
+import { parseBookingBody, isVoidBooking } from "@/bookings/bookingTypes";
 import { nameHit } from "@/bookings/nameMatch";
 import { digestCitiesZh } from "@/guide/tripRegistry";
 
@@ -47,6 +47,7 @@ export default function DailyDigestBanner({
     for (const r of bkRows) {
       if (!r.done) continue;
       const d = parseBookingBody(r.body);
+      if (isVoidBooking(d)) continue;
       if (d.bkind === "restaurant") rest.push(r.title);
       else if (d.bkind === "attraction") attr.push(r.title);
     }
@@ -88,8 +89,8 @@ export default function DailyDigestBanner({
   const flightLine = useMemo(() => {
     // 2026-09-30 site-improve 口径②：stale 旧方案段不计入最低价/直飞段数/更新时间
     const legs = FLIGHT_LEGS;
-    const staleCount = legs.filter((l) => l.stale).length;
-    const active = legs.filter((l) => !l.stale);
+    const staleCount = legs.filter((l) => l.stale || isVoidFlightLeg(l)).length;
+    const active = legs.filter((l) => !l.stale && !isVoidFlightLeg(l));
     if (!legs.length) return "暂无航班数据";
     const pending = active.filter((l) => !l.ticketed);
     const ticketedCount = active.length - pending.length;

@@ -250,6 +250,10 @@ export interface FlightLegInfo {
    *  FLIGHT_LEGS 现无 stale 段，本字段保留给将来旧方案候选使用。
    *  标记后渲染层显示诚实提示，价格横幅不再计入其最低价。 */
   stale?: boolean;
+  /** 状态机（与预订记录同口径）：pending_cancel=作废待退改 / archived=已失效。
+   * 作废腿 ticketed 仍为 true（原单出过票），消费方必须先过 isVoidFlightLeg，
+   * 不许进日卡已定/日历/预算/已出票计数，只以作废样式留档。 */
+  status?: "pending_cancel" | "archived";
   /** 写进 note 的固定上下文（不受库刷新影响的部分） */
   ctx?: string;
   /** ok=有直飞 / none=实查确认无直飞 / pending=待查询；由 applyFlightDb() 维护 */
@@ -273,6 +277,11 @@ export interface FlightLegInfo {
   queriedAt?: string | null;
   /** 价格口径说明，如 "1成人单价"；缺省为 2 成人总价 */
   priceBasis?: string | null;
+}
+
+/** 作废航班腿统一判定（与 bookingTypes.isVoidBooking 同口径） */
+export function isVoidFlightLeg(leg: Pick<FlightLegInfo, "status"> | undefined | null): boolean {
+  return leg?.status === "pending_cancel" || leg?.status === "archived";
 }
 
 /** Google Flights 同一天的一个可选行程（价格为查询时总价，USD；城际段=2成人，国际段见 priceBasis）。
@@ -599,6 +608,7 @@ export const FLIGHT_LEGS: FlightLegInfo[] = [
     kind: "intl",
     note: "⚠️ 计划变更作废待退改：China Eastern Airlines MU853，确认号 QVJDC5，已购 $607.10，将不用",
     ticketed: true,
+    status: "pending_cancel",
     carrier: "China Eastern Airlines",
     schedule: "MU853 15:15 → 18:55",
     priceNote: null,

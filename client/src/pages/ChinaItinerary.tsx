@@ -34,7 +34,7 @@ import {
 } from "@/components/ItineraryDayCard";
 import { bareName } from "@/bookings/nameMatch";
 import { attractions, hotels, restaurants, type Item } from "@/guide/data";
-import { parseBookingBody, type BookingData } from "@/bookings/bookingTypes";
+import { parseBookingBody, isVoidBooking, type BookingData } from "@/bookings/bookingTypes";
 import { getPlaceImage } from "@/guide/placeMedia";
 
 /**
@@ -660,14 +660,35 @@ export default function ChinaItinerary() {
       } catch {
         return;
       }
+      /* 作废记录（pending_cancel/archived，如 MU853/首尔 JW）不挂日卡「今日已定」 */
+      if (isVoidBooking(bd)) return;
       const iso = bd.date ? toISODate(bd.date) : null;
       if (!iso) return;
-      let target: string | null = entryIsos.has(iso) ? iso : null;
-      if (target == null && firstIso && iso < firstIso) target = firstIso;
-      if (target == null) return;
-      const list = out.get(target) || [];
-      list.push({ day: 0, title: r.title, body: r.body || "", done: !!r.done });
-      out.set(target, list);
+      /* 酒店按住宿区间逐夜展开（与 buildBookingsByDay 同口径）：英迪格 12-30 入住
+         12-31 续住晚也要在当天卡「今日已定」出现，此前只挂入住日 */
+      const nightIsos: string[] = [iso];
+      if (bd.bkind === "hotel" && bd.dateEnd) {
+        const endIso = toISODate(bd.dateEnd);
+        if (endIso && endIso > iso) {
+          let cur = iso;
+          let guard = 0;
+          while (guard++ < 62) {
+            const d = new Date(`${cur}T12:00:00`);
+            d.setDate(d.getDate() + 1);
+            cur = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+            if (cur >= endIso) break;
+            nightIsos.push(cur);
+          }
+        }
+      }
+      nightIsos.forEach((nightIso, nightIdx) => {
+        let target: string | null = entryIsos.has(nightIso) ? nightIso : null;
+        if (target == null && nightIdx === 0 && firstIso && nightIso < firstIso) target = firstIso;
+        if (target == null) return;
+        const list = out.get(target) || [];
+        list.push({ day: 0, title: r.title, body: r.body || "", done: !!r.done, stayNight: nightIdx });
+        out.set(target, list);
+      });
     });
     return out;
   }, [bookingRows, entries]);

@@ -46,10 +46,12 @@ import {
   BOOKING_KINDS,
   bookingSummary,
   parseBookingBody,
+  isVoidBooking,
+  isConfirmedBooking,
   type BookingKind,
   type BookingPreset,
 } from "@/bookings/bookingTypes";
-import { FLIGHT_LEGS, liveFlightQuote, flightDbQueriedAt, hotelStaysFromPlan, flightDateFromPlan, applyPlanTimeline, refreshLegFromDb, carrierBaggageLabel, CARRIER_BAGGAGE_NOTE, checkInUrlForTitle, type FlightLegInfo, type HotelStay, type PlanSegment } from "@/bookings/bookingTimeline";
+import { FLIGHT_LEGS, liveFlightQuote, flightDbQueriedAt, hotelStaysFromPlan, flightDateFromPlan, applyPlanTimeline, refreshLegFromDb, carrierBaggageLabel, CARRIER_BAGGAGE_NOTE, checkInUrlForTitle, isVoidFlightLeg, type FlightLegInfo, type HotelStay, type PlanSegment } from "@/bookings/bookingTimeline";
 import { getLiveHotelPrice, liveDisplayRate, livePriceDatasetStatus, type LiveHotelPrice, type LiveRoomRate } from "@/guide/hotelLivePrices";
 import StickyMapBar, { SafeStickyMapBar, buildItemsFromFavorites, buildCandidateItems, stickyItemKey, type FlightRoute } from "@/components/StickyMapBar";
 import { airportForCity } from "@/data/airportCoords";
@@ -254,8 +256,9 @@ function NextActionQueue({
     bookingTitles.add(r.title.trim().toLowerCase());
     allBookingHay.push(`${r.title} ${r.body ?? ""}`.replace(/\s+/g, "").toLowerCase());
     if (!r.done) continue;
-    confirmedNames.add(r.title.trim().toLowerCase());
     const d = parseBookingBody(r.body);
+    if (isVoidBooking(d)) continue; /* 作废原单不算已确认、不覆盖酒店夜 */
+    confirmedNames.add(r.title.trim().toLowerCase());
     confirmedList.push({
       title: r.title,
       data: d,
@@ -553,6 +556,7 @@ function FavoriteActionList({
     for (const r of bookingRows) {
       if (!r.done) continue;
       const d = parseBookingBody(r.body);
+      if (isVoidBooking(d)) continue;
       m.set(r.title.trim().toLowerCase(), { code: d.code, summary: bookingSummary(d) });
     }
     return m;
@@ -563,6 +567,7 @@ function FavoriteActionList({
     for (const r of bookingRows) {
       if (!r.done) continue;
       const d = parseBookingBody(r.body);
+      if (isVoidBooking(d)) continue; /* 作废票（如 MU853）不算已出票 */
       if (d.bkind !== "transport") continue;
       /* 航司代码可能含数字（如春秋航空 9C）：[A-Z0-9]{2} 才能命中 "9C6294"，纯字母 [A-Z]{2} 会漏掉它 */
       const hit = `${r.title} ${d.extra ?? ""}`.match(/[A-Z0-9]{2}\s?\d{3,4}/);
@@ -1917,7 +1922,7 @@ function BookingsCalendar() {
     return () => { alive = false; };
   }, []);
 
-  interface CalEvent { kind: "hotel" | "flight" | "restaurant" | "attraction" | "other"; title: string; sub: string }
+  interface CalEvent { kind: "hotel" | "flight" | "restaurant" | "attraction" | "other"; title: string; sub: string; status?: string }
 
   const model = useMemo(() => {
     const parse = (s?: string) => {
@@ -1933,37 +1938,46 @@ function BookingsCalendar() {
       return keyOf(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
     };
 
-    /* ---------- 预订层：DB 已确认记录 ---------- */
+    /* ---------- 预订层：DB 记录分三层 ----------
+       已确认（done 且非作废）→ ev + 酒店覆盖夜；
+       待订（已选定 pending / 待选 option / 未标确认）→ pendingEv，日历标「已选定·待订」，
+         不再与「还没订」混为一谈（12-28–01-01 广州机票酒店均已选定待订）；
+       作废（pending_cancel/archived，如 MU853/首尔 JW）→ 两层都不进，
+         只在待订区作退改行动项出现。 */
     const ev = new Map<string, CalEvent[]>();
+    const pendingEv = new Map<string, CalEvent[]>();
     const nights = new Set<string>();
-    const push = (k: string, e: CalEvent) => {
-      if (!ev.has(k)) ev.set(k, []);
-      ev.get(k)!.push(e);
+    const pushTo = (m: Map<string, CalEvent[]>) => (k: string, e: CalEvent) => {
+      if (!m.has(k)) m.set(k, []);
+      m.get(k)!.push(e);
     };
     for (const r of rows) {
-      if (!r.done) continue;
       const data = parseBookingBody(r.body);
+      if (isVoidBooking(data)) continue;
       const start = parse(data.date);
       if (!start) continue;
+      const confirmed = isConfirmedBooking(r.done, data);
+      const push = pushTo(confirmed ? ev : pendingEv);
       const sub = [data.time ?? "", data.guests ?? "", data.code ? `确认号 ${data.code}` : ""].filter(Boolean).join(" · ");
+      const base = { title: r.title, sub, status: data.status };
       if (data.bkind === "hotel") {
         const end = parse(data.dateEnd);
         const last = end ? add(keyOf(end.y, end.mo, end.d), -1) : keyOf(start.y, start.mo, start.d);
         let k = keyOf(start.y, start.mo, start.d);
         let guard = 0;
         while (k <= last && guard++ < 62) {
-          nights.add(k);
-          push(k, { kind: "hotel", title: r.title, sub: sub || "住宿" });
+          if (confirmed) nights.add(k);
+          push(k, { kind: "hotel", ...base, sub: sub || "住宿" });
           k = add(k, 1);
         }
       } else if (data.bkind === "transport") {
-        push(keyOf(start.y, start.mo, start.d), { kind: "flight", title: r.title, sub });
+        push(keyOf(start.y, start.mo, start.d), { kind: "flight", ...base });
       } else if (data.bkind === "restaurant") {
-        push(keyOf(start.y, start.mo, start.d), { kind: "restaurant", title: r.title, sub });
+        push(keyOf(start.y, start.mo, start.d), { kind: "restaurant", ...base });
       } else if (data.bkind === "attraction") {
-        push(keyOf(start.y, start.mo, start.d), { kind: "attraction", title: r.title, sub });
+        push(keyOf(start.y, start.mo, start.d), { kind: "attraction", ...base });
       } else {
-        push(keyOf(start.y, start.mo, start.d), { kind: "other", title: r.title, sub });
+        push(keyOf(start.y, start.mo, start.d), { kind: "other", ...base });
       }
     }
 
@@ -1977,7 +1991,7 @@ function BookingsCalendar() {
     const hotelNeedByDay = new Map<string, boolean>();
     /* 逐腿模型（2026-10-13 用户，与行程安排检查日历同口径）：同一天可以有两条腿，
        每条腿单独记 label/方式/是否过夜，不再一天只记一条、更不许漏腿 */
-    interface CalLeg { label: string; mode: "flight" | "rail"; overnight: boolean }
+    interface CalLeg { label: string; mode: "flight" | "rail"; overnight: boolean; fromCity?: string; toCity?: string }
     const transfers = new Map<string, CalLeg[]>();
     const pushLeg = (date: string, leg: CalLeg) => {
       const a = transfers.get(date) ?? [];
@@ -2042,11 +2056,11 @@ function BookingsCalendar() {
       /* 逐腿登记（2026-10-13 用户）：一天多腿各自登记、各自判定过夜；
          红眼腿（凌晨出发、本身不过夜）登记在前一天——那一晚人在飞机上，
          与行程安排 calDayLegs 同规则 */
-      const regLeg = (label: string, code: string, date: string, mode: "flight" | "rail") => {
-        if (mode === "rail") { pushLeg(date, { label, mode: "rail", overnight: false }); return; }
+      const regLeg = (label: string, code: string, date: string, mode: "flight" | "rail", fromCity?: string, toCity?: string) => {
+        if (mode === "rail") { pushLeg(date, { label, mode: "rail", overnight: false, fromCity, toCity }); return; }
         const r = checkLeg(code, date, mode);
-        if (r?.redeye && !r.overnight) pushLeg(add(date, -1), { label, mode: "flight", overnight: true });
-        else pushLeg(date, { label, mode: "flight", overnight: !!r?.overnight });
+        if (r?.redeye && !r.overnight) pushLeg(add(date, -1), { label, mode: "flight", overnight: true, fromCity, toCity });
+        else pushLeg(date, { label, mode: "flight", overnight: !!r?.overnight, fromCity, toCity });
       };
       /* 转场方式：timeline.legs 的 kind 是保存规划时的缺省（北京→西安汇合腿已是 rail）；
          用户在大行程里改选的 legModes 按「某段之后的转场」覆盖（与 planner 日历 lm() 同口径） */
@@ -2074,7 +2088,7 @@ function BookingsCalendar() {
           segOf.set(leg.date, "outbound");
           hotelNeedByDay.set(leg.date, false);
         }
-        regLeg(label, `${leg.from}-${leg.to}`, leg.date, modeOf(leg));
+        regLeg(label, `${leg.from}-${leg.to}`, leg.date, modeOf(leg), leg.fromCity, leg.toCity);
       }
       /* plane 派生：当天全部航班腿都过夜、且当天没有高铁腿 → 主标「🌙 飞机上过夜」 */
       for (const [date, legs] of transfers) {
@@ -2101,11 +2115,11 @@ function BookingsCalendar() {
         if (mo > 12) { mo = 1; y += 1; }
       }
     }
-    return { ev, nights, dayCity, splitDays, hotelNeedByDay, transfers, plane, months, segOf, rangeStart: tripStart || allKeys[0] || "", rangeEnd: tripEnd || allKeys[allKeys.length - 1] || "" };
+    return { ev, pendingEv, nights, dayCity, splitDays, hotelNeedByDay, transfers, plane, months, segOf, rangeStart: tripStart || allKeys[0] || "", rangeEnd: tripEnd || allKeys[allKeys.length - 1] || "" };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, plan, dsVersion]);
 
-  const { ev: events, nights: hotelNights, dayCity, splitDays, hotelNeedByDay, transfers, plane: planeNights, months, segOf, rangeStart, rangeEnd } = model;
+  const { ev: events, pendingEv: pendingEvents, nights: hotelNights, dayCity, splitDays, hotelNeedByDay, transfers, plane: planeNights, months, segOf, rangeStart, rangeEnd } = model;
   const addDayStr = (key: string, n: number) => {
     const [yy, mm, dd] = key.split("-").map(Number);
     const dt = new Date(yy!, mm! - 1, dd! + n);
@@ -2125,6 +2139,7 @@ function BookingsCalendar() {
     return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
   })();
   const selEvents = selDay ? events.get(selDay) ?? [] : [];
+  const selPending = selDay ? pendingEvents.get(selDay) ?? [] : [];
   const selCity = selDay ? dayCity.get(selDay) : undefined;
   const selSplit = selDay ? splitDays.has(selDay) : false;
   const selPlane = selDay ? planeNights.has(selDay) : false;
@@ -2135,105 +2150,118 @@ function BookingsCalendar() {
      订了任意一条就整天标「✈️ 已订」，没订的那条被藏起来（12-06 北京→新加坡已订、
      西安→新加坡没订，格子却只挂已订）。改为按路线逐腿对：腿 label 形如「北京→新加坡」
      （可带（老婆一人）等后缀），机票记录标题形如「北京 → 新加坡 · Air China CA889」。 */
-  const legRouteKey = (label: string) => label.replace(/（[^）]*）.*$/, "").replace(/\s/g, "");
-  const legIsBooked = (label: string, evs: CalEvent[]) =>
-    evs.some((e) => e.kind === "flight" && e.title.replace(/\s/g, "").includes(legRouteKey(label)));
-  const dayFlightState = (legs: { label: string; mode: string }[] | undefined, evs: CalEvent[]) => {
-    const fl = (legs ?? []).filter((l) => l.mode === "flight");
-    if (!fl.length) return { fl, booked: [] as boolean[], all: false, some: false };
-    const booked = fl.map((l) => legIsBooked(l.label, evs));
-    const fev = evs.filter((e) => e.kind === "flight").length;
-    /* 路线一条都对不上但机票记录数不少于腿数（记录标题没带路线时）→ 按数量兜底认全订 */
-    const allByCount = booked.every((b) => !b) && fev >= fl.length;
-    const all = booked.every(Boolean) || allByCount;
-    const some = !all && (booked.some(Boolean) || fev > 0);
-    return { fl, booked: allByCount ? fl.map(() => true) : booked, all, some };
+  /* 腿↔机票记录匹配（2026-12-26 verifier 打回修复）：按起/终点城市有序匹配，
+     机场名归一到城市（仁川→首尔）；旧实现只认「首尔→西雅图」连续串，
+     AS120 记录标题「首尔仁川 → 西雅图」对不上后被顺序兜底配给第一条腿，
+     误标成「AS120 广州→首尔」。顺序兜底只在当天仅一条航班腿（无歧义）时用。 */
+  type CalLegLike = { label: string; mode: string; overnight?: boolean; fromCity?: string; toCity?: string };
+  const normRouteText = (t: string) => t.replace(/\s/g, "").replace(/首尔仁川/g, "首尔").replace(/仁川/g, "首尔");
+  const legCities = (l: CalLegLike): [string, string] => {
+    if (l.fromCity && l.toCity) return [l.fromCity, l.toCity];
+    const parts = l.label.replace(/（[^）]*）.*$/, "").split("→").map((x) => x.trim());
+    return [parts[0] ?? "", parts[1] ?? ""];
+  };
+  const titleMatchesLeg = (title: string, l: CalLegLike) => {
+    const t = normRouteText(title);
+    const [from, to] = legCities(l);
+    if (!from || !to) return false;
+    const fi = t.indexOf(normRouteText(from));
+    return fi >= 0 && t.indexOf(normRouteText(to), fi + from.length) >= 0;
+  };
+  const flightNoOf = (e: CalEvent) =>
+    (e.title.split("·")[1] || e.title).match(/[A-Z0-9]{2}\d{3,4}/)?.[0] ?? null;
+  const pairLegEvents = (legs: CalLegLike[], evs: CalEvent[]) => {
+    const fl = legs.filter((l) => l.mode === "flight");
+    const flightEvs = evs.filter((e) => e.kind === "flight");
+    const used = new Set<number>();
+    const match: (number | null)[] = fl.map((l) => {
+      const ei = flightEvs.findIndex((e, i) => !used.has(i) && titleMatchesLeg(e.title, l));
+      if (ei >= 0) used.add(ei);
+      return ei >= 0 ? ei : null;
+    });
+    /* 标题完全不带路线时仅单腿日可无歧义兜底；多腿日宁可留 loose 行也不误配 */
+    if (fl.length === 1 && match[0] == null && flightEvs.length === 1) {
+      match[0] = 0;
+      used.add(0);
+    }
+    return { flightEvs, match, used };
   };
 
-  /* 一腿一签（2026-10-18 用户二改）：状态不许再单独挂一排签——和航班信息分家就看不出哪个签
-     对应哪条腿。每条航班腿自己一个签：订好了 = 绿底「✓ 航班号 城市→城市」，没订 = 红底
-     「❗ 城市→城市」。酒店同理：直接写酒店名 + 间房数，不再只写「已订」。
-     格子（桌面月历）与手机每日列表共用下面这些 helper。 */
+  /* 一腿一签：已订=绿「✓ 航班号 路线」、已选定待订=琥珀「⏳ 已选定·待订 航班号 路线」、
+     真没订=红「❗ 路线」。酒店同理写名+状态。格子与手机列表共用。 */
   const hotelShortName = (t: string) => {
     const m = t.match(/^[^\u4e00-\u9fff]+/);
     const s = (m ? m[0] : t).replace(/[\s·・\-—]+$/, "").trim();
     return s || t;
   };
-  /* 当晚酒店按名称分组汇总间房数（间房数在记录 guests 字段里，如「1间房 · 2位成人」；
-     同一晚两间房分开下单时合并成「· 2间房」） */
   const hotelGroupsOf = (evs: CalEvent[]) => {
-    const g = new Map<string, number>();
+    const g = new Map<string, { rooms: number; status?: string }>();
     for (const e of evs) {
       if (e.kind !== "hotel") continue;
       const rm = e.sub.match(/(\d+)\s*间房/);
-      g.set(e.title, (g.get(e.title) ?? 0) + (rm ? +rm[1] : 1));
+      const cur = g.get(e.title) ?? { rooms: 0, status: e.status };
+      cur.rooms += rm ? +rm[1] : 1;
+      g.set(e.title, cur);
     }
-    return [...g.entries()].map(([title, rooms]) => ({ title, rooms }));
+    return [...g.entries()].map(([title, v]) => ({ title, rooms: v.rooms, status: v.status }));
   };
-  const renderHotelLines = (evs: CalEvent[], showUnbooked: boolean) => {
+  const pendingLabel = (status?: string) => (status === "option" ? "待选" : "已选定·待订");
+  const renderHotelLines = (evs: CalEvent[], pendEvs: CalEvent[], showUnbooked: boolean) => {
     const groups = hotelGroupsOf(evs);
     if (groups.length) {
       return groups.map((g, gi) => (
         <span key={`h${gi}`} className="wz-hotelline">🏨 {hotelShortName(g.title)} · {g.rooms}间房</span>
       ));
     }
+    const pend = hotelGroupsOf(pendEvs);
+    if (pend.length) {
+      return pend.map((g, gi) => (
+        <span key={`hp${gi}`} className="wz-hotelline" style={{ color: "#b45309" }}>
+          🏨 ⏳ {pendingLabel(g.status)} {hotelShortName(g.title)} · {g.rooms}间房
+        </span>
+      ));
+    }
     return showUnbooked ? <span className="wz-hotelline no">🏨 还没订</span> : null;
   };
-  /* 餐厅签（2026-10-18 用户：和机票同规矩——餐厅名与「已订」状态必须在同一个签里，
-     不许名字一行、🍽已订另挂一个签）：琥珀色签「🍽 ✓ 餐厅名」，只做标记、不影响格子颜色 */
   const renderRestPills = (evs: CalEvent[]) =>
     evs.filter((e) => e.kind === "restaurant").map((e, ri) => (
       <span key={`rp${ri}`} className="wz-restpill">🍽 ✓ {e.title}</span>
     ));
   const renderLooseFlightEvs = (evs: CalEvent[]) =>
     evs.filter((e) => e.kind === "flight").map((e, fi) => {
-      const fm = (e.title.split("·")[1] || "").match(/[A-Z0-9]{2}\d{3,4}/);
+      const fm = flightNoOf(e);
       return (
         <Fragment key={`fe${fi}`}>
           <span className="wz-calleg evt" style={{ color: "#4f46e5" }}>✈️ {e.title}</span>
-          {fm && <span className="wz-calleg evtm" style={{ color: "#4f46e5" }}>✈️ {fm[0]}</span>}
+          {fm && <span className="wz-calleg evtm" style={{ color: "#4f46e5" }}>✈️ {fm}</span>}
         </Fragment>
       );
     });
-  /* 腿↔机票事件配对（格子签与当天明细共用一套）：先按路线标题对；标题对不上的
-     （记录标题写机场名「首尔仁川→西雅图」、腿写城市名「首尔→西雅图」）把当天剩余的
-     机票事件按顺序配给剩余的腿。2026-10-18 用户抓包：1/1 飞回西雅图那天，AS120 没配上腿，
-     绿签之外又另冒一行「✈️ 首尔仁川 → 西雅图 · Alaska Airlines AS120」——同一张票出现两次、
-     还看不懂多出来那行是什么意思。配上后事件被腿签消费，不再另行渲染 */
-  const pairLegEvents = (legs: { label: string; mode: string }[], evs: CalEvent[]) => {
-    const fl = legs.filter((l) => l.mode === "flight");
-    const flightEvs = evs.filter((e) => e.kind === "flight");
-    const used = new Set<number>();
-    const match: (number | null)[] = fl.map((l) => {
-      const ei = flightEvs.findIndex((e, i) => !used.has(i) && e.title.replace(/\s/g, "").includes(legRouteKey(l.label)));
-      if (ei >= 0) used.add(ei);
-      return ei >= 0 ? ei : null;
-    });
-    fl.forEach((_, i) => {
-      if (match[i] != null) return;
-      const ei = flightEvs.findIndex((_, j) => !used.has(j));
-      if (ei >= 0) {
-        used.add(ei);
-        match[i] = ei;
-      }
-    });
-    return { flightEvs, match, used };
-  };
-  /* 格子/列表版一腿一签；没被任何腿认领的机票事件（当天根本没有对应腿时）维持旧事件行，不丢信息。
-     签上带 ✈️ 符号（2026-10-18 用户：签里把航班小符号弄丢了，必须加回） */
-  const renderLegPills = (legs: { label: string; mode: string; overnight: boolean }[] | undefined, evs: CalEvent[]) => {
+  const renderLegPills = (legs: CalLegLike[] | undefined, evs: CalEvent[], pendEvs: CalEvent[] = []) => {
     if (!legs) return null;
     const { flightEvs, match, used } = pairLegEvents(legs, evs);
-    const st = dayFlightState(legs, evs);
+    const pend = pairLegEvents(legs, pendEvs);
     let fli = -1;
     const pills = legs.map((l, li) => {
       if (l.mode === "rail") return <span key={li} className="wz-calleg rail">🚄 {l.label}</span>;
       fli += 1;
       const ei = match[fli];
-      const fm = ei != null ? (flightEvs[ei].title.split("·")[1] || "").match(/[A-Z0-9]{2}\d{3,4}/) : null;
-      const em = <em className={l.overnight ? "on" : ""}>{l.overnight ? "🌙 飞机上过夜" : "落地过夜"}</em>;
-      if (ei != null) return <span key={li} className="wz-legpill ok">✈️ ✓ {fm ? `${fm[0]} ` : ""}{l.label} {em}</span>;
-      if (st.booked[fli]) return <span key={li} className="wz-legpill ok">✈️ ✓ {l.label} {em}</span>;
+      const pi = pend.match[fli];
+      /* 非过夜腿标「当天到达」：旧「落地过夜」在转机日（如 1/1 广州→首尔同日转机）误导成在首尔过夜 */
+      const em = <em className={l.overnight ? "on" : ""}>{l.overnight ? "🌙 飞机上过夜" : "当天到达"}</em>;
+      if (ei != null) {
+        const fm = flightNoOf(flightEvs[ei]);
+        return <span key={li} className="wz-legpill ok">✈️ ✓ {fm ? `${fm} ` : ""}{l.label} {em}</span>;
+      }
+      if (pi != null) {
+        const pe = pend.flightEvs[pi];
+        const fm = flightNoOf(pe);
+        return (
+          <span key={li} className="wz-legpill" style={{ background: "#fef3c7", color: "#92400e" }}>
+            ✈️ ⏳ {pendingLabel(pe.status)} {fm ? `${fm} ` : ""}{l.label} {em}
+          </span>
+        );
+      }
       return <span key={li} className="wz-legpill no">✈️ ❗ {l.label} {em}</span>;
     });
     const extraEvs = flightEvs.filter((_, i) => !used.has(i));
@@ -2244,20 +2272,29 @@ function BookingsCalendar() {
       </>
     );
   };
-  /* 当天明细版一腿一线：与格子同口径（✈️ + 绿 = 已订、带航班号；红 = 还没订），整行上色 */
-  const renderDetailLegs = (legs: { label: string; mode: string; overnight: boolean }[] | undefined, evs: CalEvent[]) => {
+  const renderDetailLegs = (legs: CalLegLike[] | undefined, evs: CalEvent[], pendEvs: CalEvent[] = []) => {
     if (!legs) return null;
     const { flightEvs, match } = pairLegEvents(legs, evs);
-    const st = dayFlightState(legs, evs);
+    const pend = pairLegEvents(legs, pendEvs);
     let fli = -1;
     return legs.map((l, li) => {
       if (l.mode === "rail") return <p key={li} className="text-xs text-gray-600">🚄 转场：{l.label}（高铁）</p>;
       fli += 1;
       const ei = match[fli];
-      const fm = ei != null ? (flightEvs[ei].title.split("·")[1] || "").match(/[A-Z0-9]{2}\d{3,4}/) : null;
-      const onTxt = l.overnight ? "🌙 这班要在飞机上过夜" : "落地过夜，不用睡飞机";
-      if (ei != null || st.booked[fli]) {
-        return <p key={li} className="wz-detailline ok">✈️ ✓ {fm ? `${fm[0]} ` : ""}{l.label} · {onTxt}</p>;
+      const pi = pend.match[fli];
+      const onTxt = l.overnight ? "🌙 这班要在飞机上过夜" : "当天到达，不用睡飞机";
+      if (ei != null) {
+        const fm = flightNoOf(flightEvs[ei]);
+        return <p key={li} className="wz-detailline ok">✈️ ✓ {fm ? `${fm} ` : ""}{l.label} · {onTxt}（已订）</p>;
+      }
+      if (pi != null) {
+        const pe = pend.flightEvs[pi];
+        const fm = flightNoOf(pe);
+        return (
+          <p key={li} className="wz-detailline" style={{ color: "#92400e" }}>
+            ✈️ ⏳ {fm ? `${fm} ` : ""}{l.label} · {onTxt} · {pendingLabel(pe.status)}
+          </p>
+        );
       }
       return <p key={li} className="wz-detailline no">✈️ ❗ {l.label} · {onTxt} · 还没订</p>;
     });
@@ -2280,7 +2317,7 @@ function BookingsCalendar() {
         const dowOf = (k: string) => (new Date(k + "T12:00:00Z").getUTCDay() + 6) % 7;
         const gridStart = addDayStr(rangeStart, -dowOf(rangeStart));
         const gridEnd = addDayStr(rangeEnd, 6 - dowOf(rangeEnd));
-        const segColor: Record<string, string> = { beijing1: "#3b82f6", singapore: "#22c55e", couple: "#f59e0b", split: "#8b5cf6", seoul: "#ec4899", outbound: "#0ea5e9" };
+        const segColor: Record<string, string> = { beijing1: "#3b82f6", singapore: "#22c55e", couple: "#f59e0b", split: "#8b5cf6", seoul: "#ec4899", guangzhou: "#ea580c", outbound: "#0ea5e9" };
         const cells: string[] = [];
         for (let k = gridStart; k <= gridEnd; k = addDayStr(k, 1)) cells.push(k);
         return (
@@ -2299,6 +2336,7 @@ function BookingsCalendar() {
                 const isPlane = planeNights.has(k);
                 const tr = transfers.get(k);
                 const dayEvents = events.get(k) ?? [];
+                const dayPending = pendingEvents.get(k) ?? [];
                 if (city == null && dayEvents.length === 0 && !tr) {
                   return (
                     <div key={k} className="wz-calday off">
@@ -2318,12 +2356,12 @@ function BookingsCalendar() {
                     <span className="wz-caldate">{dateNum}</span>
                     {city != null && <span className="wz-calcity">{isPlane ? "🌙 飞机上过夜" : city}</span>}
                     {isPlane && city != null && <span className="wz-calnote">白天在{city}</span>}
-                    {renderLegPills(tr, dayEvents)}
+                    {renderLegPills(tr, dayEvents, dayPending)}
                     {!tr && renderLooseFlightEvs(dayEvents)}
                     {nonHotel.filter((e) => e.kind !== "flight" && e.kind !== "restaurant").length > 0 && (
                       <span className="wz-calleg" style={{ color: "#64748b" }}>{nonHotel.filter((e) => e.kind !== "flight" && e.kind !== "restaurant").map((e) => kindMeta[e.kind].icon).join(" ")} {nonHotel.find((e) => e.kind !== "flight" && e.kind !== "restaurant")!.title}</span>
                     )}
-                    {renderHotelLines(dayEvents, city != null && !isPlane && hotelNeed)}
+                    {renderHotelLines(dayEvents, dayPending, city != null && !isPlane && hotelNeed)}
                     {renderRestPills(dayEvents)}
                   </button>
                 );
@@ -2345,6 +2383,7 @@ function BookingsCalendar() {
                   const isPlane = planeNights.has(k);
                   const tr = transfers.get(k);
                   const dayEvents = events.get(k) ?? [];
+                  const dayPending = pendingEvents.get(k) ?? [];
                   const isSel = selDay === k;
                   const nonHotel = dayEvents.filter((e) => e.kind !== "hotel");
                   const hotelNeed = hotelNeedByDay.get(k) !== false;
@@ -2358,12 +2397,12 @@ function BookingsCalendar() {
                       <button onClick={() => setSelDay(isSel ? null : k)} className={`wz-calrow${isSel ? " sel" : ""}${hotelGreen ? " booked" : ""}`} style={{ borderLeft: `4px solid ${segColor[segOf.get(k) ?? ""] ?? "#94a3b8"}` }}>
                         <span className="wz-calrowhead"><span>{mo2}/{dom} · 周{wdNames[dowOf(k)]}</span><span>{isPlane ? "🌙 飞机上过夜" : city ?? ""}</span></span>
                         {isPlane && city != null && <span className="wz-calnote">白天在{city}</span>}
-                        {renderLegPills(tr, dayEvents)}
+                        {renderLegPills(tr, dayEvents, dayPending)}
                         {!tr && renderLooseFlightEvs(dayEvents)}
                         {nonHotel.filter((e) => e.kind !== "flight" && e.kind !== "restaurant").length > 0 && (
                           <span className="wz-calleg" style={{ color: "#64748b" }}>{nonHotel.filter((e) => e.kind !== "flight" && e.kind !== "restaurant").map((e) => kindMeta[e.kind].icon).join(" ")} {nonHotel.find((e) => e.kind !== "flight" && e.kind !== "restaurant")!.title}</span>
                         )}
-                        {renderHotelLines(dayEvents, city != null && !isPlane && hotelNeed)}
+                        {renderHotelLines(dayEvents, dayPending, city != null && !isPlane && hotelNeed)}
                         {renderRestPills(dayEvents)}
                       </button>
                     </Fragment>
@@ -2380,21 +2419,34 @@ function BookingsCalendar() {
             {selDay}
             {selCity ? ` · ${selPlane ? `🌙 当晚睡在飞机上（白天在${selCity}）` : selSplit ? "当晚住：北京（你）/ 西安（老婆+Dylan）· 分开行动" : `当晚住：${selCity}`}` : ""}
           </div>
-          {renderDetailLegs(selTransfer, selEvents)}
+          {renderDetailLegs(selTransfer, selEvents, selPending)}
           {selCity && !selPlane && (
             <p className="text-xs text-gray-600">
               {hotelGroupsOf(selEvents).length
-                ? `🏨 酒店：${hotelGroupsOf(selEvents).map((g) => `${hotelShortName(g.title)} · ${g.rooms}间房`).join("；")}`
-                : selHotelNeed
-                  ? "🏨 酒店：还没订"
+                ? `🏨 酒店：${hotelGroupsOf(selEvents).map((g) => `${hotelShortName(g.title)} · ${g.rooms}间房`).join("；")}（已订）`
+                : hotelGroupsOf(selPending).length
+                  ? `🏨 酒店：${hotelGroupsOf(selPending).map((g) => `${hotelShortName(g.title)} · ${g.rooms}间房`).join("；")}（${pendingLabel(hotelGroupsOf(selPending)[0]?.status)}）`
+                  : selHotelNeed
+                    ? "🏨 酒店：还没订"
                   : "🏠 酒店：这个城市在大行程里设了不用订酒店（住家里）"}
             </p>
           )}
           {selEvents.some((e) => e.kind === "restaurant") && (
             <p className="text-xs text-gray-600">🍽 餐厅：{selEvents.filter((e) => e.kind === "restaurant").map((e) => e.title).join("、")}（已订）</p>
           )}
+          {selPending.length > 0 && (
+            <ul className="space-y-1 mt-1">
+              {selPending.map((e, i) => (
+                <li key={`p${i}`} className="text-xs" style={{ color: "#92400e" }}>
+                  {kindMeta[e.kind].icon} <span className="font-medium">{e.title}</span>
+                  <span> · ⏳ {pendingLabel(e.status)}</span>
+                  {e.sub && <span className="text-gray-400"> · {e.sub}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
           {selEvents.length === 0 ? (
-            <p className="text-xs text-gray-400">这天没有已确认的预定</p>
+            <p className="text-xs text-gray-400">{selPending.length ? "这天还没有已确认的预定（上方为已选定待订）" : "这天没有已确认的预定"}</p>
           ) : (
             <ul className="space-y-1 mt-1">
               {selEvents.map((e, i) => (
@@ -2418,11 +2470,15 @@ function BookingsCalendar() {
  * 用了多少积分/credit、省了多少钱。金额全部从预订记录 details 的「总价/押金」现解析（USD 原值或 ≈USD 折算），不写死；
  * 状态按记录口径判定：「已付/已支付/已预付」=已付；「到店应付」(非 $0) 或无已付标记的酒店单=到店待付；
  * 积分/免房券单列非现金。酒店消费额与 statement credit 从各记录 details 里逐单解析累加；
- * 积分抵掉的现金按价格库现查价折算（JW 首尔两晚现金价 $1,197、曼谷柏悦每晚 $403，均为 2026-10-18 价格库值，
+ * 积分抵掉的现金按价格库现查价折算（曼谷柏悦每晚 $403，2026-10-18 价格库值；首尔 JW 已作废不计，
  * 口径写在界面注脚里）。未订腿估算取 FLIGHT_LEGS 未出票腿的推荐价（航班库现价）。 */
 function BudgetSection() {
   const { rows, loading } = useRecordsData(["booking"]);
-  const confirmed = rows.filter((r) => r.done).map((r) => ({ row: r, data: parseBookingBody(r.body) }));
+  /* 作废记录（pending_cancel/archived）不进已订总额：MU853 $607.10 与首尔 JW
+     146,000 分单列「作废待退」；archived 不展示。 */
+  const allParsed = rows.map((r) => ({ row: r, data: parseBookingBody(r.body) }));
+  const confirmed = allParsed.filter(({ row, data }) => isConfirmedBooking(row.done, data));
+  const voidPending = allParsed.filter(({ data }) => data.status === "pending_cancel");
   const parseUsd = (s?: string): number | null => {
     if (!s) return null;
     const m = s.match(/≈\s*USD\s*([\d,]+(?:\.\d{1,2})?)/) || s.match(/USD\s*([\d,]+(?:\.\d{1,2})?)/);
@@ -2485,10 +2541,10 @@ function BudgetSection() {
   }
   const PLATINUM_HOTEL_CREDIT = 300;
   const stmtCredits = stmtFromRecords + PLATINUM_HOTEL_CREDIT;
-  const pointsCashEq = 1197 + 403; /* 万豪 146,000 分抵 JW 首尔两晚现金价 1,197 + 凯悦免房券抵柏悦一晚 403（价格库 2026-10-18） */
+  const pointsCashEq = 403; /* 凯悦免房券抵柏悦一晚 403（价格库 2026-10-18）；万豪 146,000 分首尔 JW 已作废待退分，不再计入权益 */
   const perksTotal = pointsCashEq + stmtCredits + propertyCredit;
   const netCash = cashTotal - stmtCredits;
-  const unbooked = FLIGHT_LEGS.filter((l) => !l.ticketed && l.options && l.options.length > 0).flatMap((l) => {
+  const unbooked = FLIGHT_LEGS.filter((l) => !l.ticketed && !isVoidFlightLeg(l) && l.options && l.options.length > 0).flatMap((l) => {
     const priced = (l.options ?? []).filter((o) => o.price != null);
     if (!priced.length) return [];
     const rec = priced.find((o) => o.recommend) ?? priced.reduce((a, b) => ((a.price as number) <= (b.price as number) ? a : b));
@@ -2562,7 +2618,7 @@ function BudgetSection() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[12px]">
               <div className="rounded-lg bg-white/80 border border-violet-100 p-2.5">
                 <div className="text-violet-700 font-semibold">积分与免房券</div>
-                <div className="text-gray-700 mt-0.5">万豪 <b>146,000 分</b>（首尔 JW 两晚）· 凯悦<b>免房券 1 晚</b>（曼谷柏悦）</div>
+                <div className="text-gray-700 mt-0.5">凯悦<b>免房券 1 晚</b>（曼谷柏悦）</div>
                 <div className="text-gray-500 mt-0.5">按 2026-10-18 价格库折算，抵掉约 <b className="text-violet-800">{fmt(pointsCashEq)}</b></div>
               </div>
               <div className="rounded-lg bg-white/80 border border-violet-100 p-2.5">
@@ -2578,6 +2634,21 @@ function BudgetSection() {
             </div>
             <div className="text-[11px] text-violet-500 mt-2">三项权益合计约 {fmt(perksTotal)}（积分抵现金 + 待返 credit + 酒店消费额）。这还没算每单的免费双早与 4pm 退房。</div>
           </div>
+          {/* 作废待退：不计入上方已订总额，退改完成后从待订区消失 */}
+          {voidPending.length > 0 && (
+            <div className="rounded-xl border border-red-200 bg-red-50/70 p-3 mb-3">
+              <div className="text-[12px] font-bold text-red-800 mb-1">⚠️ 作废待退（不计入已订总额）</div>
+              {voidPending.map(({ row, data }, i) => (
+                <div key={i} className="flex items-center gap-2 text-[12px] py-0.5">
+                  <span className="flex-1 min-w-0 truncate text-red-900 line-through">{row.title}</span>
+                  <span className="shrink-0 text-red-700">{data.details?.["总价"] ?? ""}</span>
+                  <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold bg-red-100 text-red-800">
+                    {data.deadlineAt ? `死线 ${data.deadlineAt.slice(5, 10)} ${data.deadlineAt.slice(11, 16)}` : "待退改"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
           {/* 按地方分 */}
           <div className="space-y-1.5 mb-3">
             <div className="flex items-center gap-2 text-[12px]">
@@ -2733,7 +2804,7 @@ function FinalBookingsList({ onEdit }: { onEdit: (id: number) => void }) {
           <div className="flex items-center justify-between mb-1">
             <h3 className="font-bold text-gray-900">⏳ 待订 / 待选</h3>
             <span className="text-xs bg-amber-200 text-amber-800 px-2 py-0.5 rounded-full font-medium">
-              {pendingItems.length} 项还没订
+              {pendingItems.filter((it) => it.status !== "pending_cancel").length} 项待订{pendingItems.some((it) => it.status === "pending_cancel") ? ` · ${pendingItems.filter((it) => it.status === "pending_cancel").length} 项作废待退` : ""}
             </span>
           </div>
           <p className="text-xs text-gray-500">

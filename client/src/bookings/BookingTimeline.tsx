@@ -15,6 +15,7 @@ import { DetailLink, useDetailReturn } from "@/components/DetailReturn";
 import type { ChecklistItem } from "./bookingTypes";
 import {
   FLIGHT_LEGS,
+  isVoidFlightLeg,
   FALLBACK_STAYS,
   ADVANCE_TICKETS,
   GROUP_META,
@@ -318,7 +319,7 @@ export default function BookingTimeline({
   const legs: FlightLegInfo[] = useMemo(
     () =>
       FLIGHT_LEGS.map((f) => {
-        if (!f.stale && flightSegs.length > 0) {
+        if (!f.stale && !isVoidFlightLeg(f) && flightSegs.length > 0) {
           const planDate = flightDateFromPlan(f.route, flightSegs);
           if (planDate && planDate !== f.date) {
             // 深拷贝一条再按正确日期重查库，不污染静态 FLIGHT_LEGS
@@ -464,7 +465,15 @@ export default function BookingTimeline({
               ⚠️ 旧方案 · 已停更
             </span>
           ) : null;
-          const ticketedBadge = f.ticketed ? (
+          const voidBadge = isVoidFlightLeg(f) ? (
+            <span
+              title={f.note || "作废待退改"}
+              className="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-red-600 text-white align-middle"
+            >
+              ⚠️ 作废·待退改
+            </span>
+          ) : null;
+          const ticketedBadge = f.ticketed && !isVoidFlightLeg(f) ? (
             <span
               title={f.note || "已出票，以出票邮件为准"}
               className="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-600 text-white align-middle"
@@ -475,6 +484,7 @@ export default function BookingTimeline({
           const headline = (
             <>
               {staleBadge}
+              {voidBadge}
               {ticketedBadge}
               {f.flightState === "none" ? (
             <span className="text-gray-500">

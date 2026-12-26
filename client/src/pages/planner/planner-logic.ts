@@ -27,10 +27,10 @@ import { getDataset, getDatasetStatus, onDataset } from "../../lib/datasets";
 /* 2026-10-03 site-improve：已出票航班铁律——bookingTimeline.ts 的 ticketed 腿是单一事实源，
    planner 的 tripFlightCard 直连航班库原始数据（88a81b9 起 ICN-SEA 2027-01-01 已有泛搜索结果），
    此处先判 ticketed，命中则渲染出票信息卡、不再渲染"出票前重查"的泛搜索卡（用户：以实际出票为准，绝不覆盖）。 */
-import { FLIGHT_LEGS } from "../../bookings/bookingTimeline";
+import { FLIGHT_LEGS, isVoidFlightLeg } from "../../bookings/bookingTimeline";
 const TICKETED_LEG_BY_KEY = (key: string) => {
   const [code, date] = key.split("|");
-  return FLIGHT_LEGS.find((l) => l.ticketed && l.dbSeg === code && l.date === date);
+  return FLIGHT_LEGS.find((l) => l.ticketed && !isVoidFlightLeg(l) && l.dbSeg === code && l.date === date);
 };
 import {
   PLANNER_CITY_SPOTS,
@@ -839,8 +839,8 @@ function planeNightDates(): Set<string>{
   return out;
 }
 /* 日历逐腿事件（2026-10-13 用户）：同一天有两班航班时，每条腿在日历格里单独一行标注——
-   过夜的腿标「🌙 飞机上过夜」、凌晨红眼标「🌙 红眼过夜」、不过夜的标「落地过夜」，高铁腿标 🚄。
-   不再用任意一条腿的过夜与否给整天盖章（实例：12/12 新加坡→普吉落地过夜、新加坡→西安飞机上过夜，
+   过夜的腿标「🌙 飞机上过夜」、凌晨红眼标「🌙 红眼过夜」、不过夜的标「当天到达」（转机日不误导成在中转地过夜），高铁腿标 🚄。
+   不再用任意一条腿的过夜与否给整天盖章（实例：12/12 新加坡→普吉当天到达、新加坡→西安飞机上过夜，
    旧逻辑整格只写「飞机上过夜」，把飞普吉那班也误标了）。 */
 interface CalDayLeg { icon: "✈️" | "🚄"; label: string; overnight: boolean; redeye: boolean }
 function resolveLegCode(code: string): string {
@@ -1627,7 +1627,7 @@ function wzUnifiedCalendar(){
     const dayNote=allOvernight&&info.city?`<span class="wz-calnote">白天在${esc(info.city)}</span>`:"";
     const legsHtml=dayLegs.map(l=>l.icon==="🚄"
       ?`<span class="wz-calleg rail">🚄 ${esc(l.label)}</span>`
-      :`<span class="wz-calleg">✈️ ${esc(l.label)} <em class="${l.overnight||l.redeye?"on":""}">${l.overnight?"🌙 飞机上过夜":l.redeye?"🌙 红眼过夜":"落地过夜"}</em></span>`).join("");
+      :`<span class="wz-calleg">✈️ ${esc(l.label)} <em class="${l.overnight||l.redeye?"on":""}">${l.overnight?"🌙 飞机上过夜":l.redeye?"🌙 红眼过夜":"当天到达"}</em></span>`).join("");
     html+=`<button class="wz-calday ${sev}" data-ordday="${d}" style="border-top:3px solid ${color}"><span class="wz-caldate">${dateNum}</span><span class="wz-calcity">${cityLabel}</span>${dayNote}${legsHtml}<span class="wz-calbadges">${badges}</span></button>`;
   }
   html+=`</div></div>`;
