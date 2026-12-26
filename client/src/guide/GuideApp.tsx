@@ -996,7 +996,12 @@ function FlightLegOptions({leg, selKey, onSelectFlight}:{leg:FlightLegInfo; selK
     东南亚段同控件（选项少时不渲染，零回归）。 */
  const [sortBy,setSortBy]=useState<'dep'|'price'|'arr'>('dep');
  const [fCarrier,setFCarrier]=useState('');
- const [fAirport,setFAirport]=useState('');
+ /* 2026-12-27 用户确认：北京相关航程默认只看首都机场 PEK（过滤大兴 PKX），
+    用户可手动改「全部机场」看全量，筛选权仍归用户；非北京航程默认全部。
+    判据：候选里同时有 PEK 与 PKX 才默认 PEK（广州北京→广州默认 17 班、
+    广州→北京默认 19 班；西安/首尔组无 PKX 不受影响）。 */
+ const defaultAirport=(()=>{const all=[...(eco??[]),...(biz??[])];const codes=new Set(all.flatMap(o=>[o.depAirport,o.arrAirport]));return codes.has('PEK')&&codes.has('PKX')?'PEK':'';})();
+ const [fAirport,setFAirport]=useState(defaultAirport);
  const [fPeriod,setFPeriod]=useState('');
  const [fPickOnly,setFPickOnly]=useState(false);
  const carrierList=[...new Set(opts.map(o=>o.carrier))];
@@ -1048,7 +1053,8 @@ function FlightLegOptions({leg, selKey, onSelectFlight}:{leg:FlightLegInfo; selK
   {curState==='ok'&&opts.length>=6&&<div className="flightfilter" style={{display:'flex',gap:6,flexWrap:'wrap',alignItems:'center',margin:'6px 0',fontSize:12}}>
    <label>排序 <select aria-label="航班排序" value={sortBy} onChange={e=>setSortBy(e.target.value as 'dep'|'price'|'arr')}><option value="dep">出发时间</option><option value="price">价格低→高</option><option value="arr">到达时间</option></select></label>
    <label>航司 <select aria-label="按航司筛选" value={fCarrier} onChange={e=>setFCarrier(e.target.value)}><option value="">全部航司</option>{carrierList.map(c=><option key={c} value={c}>{c}</option>)}</select></label>
-   {airportList.length>2&&<label>机场 <select aria-label="按机场筛选" value={fAirport} onChange={e=>setFAirport(e.target.value)}><option value="">全部机场</option>{airportList.map(c=><option key={c} value={c}>{c}</option>)}</select></label>}
+   {airportList.length>2&&<label>机场 <select aria-label="按机场筛选" value={fAirport} onChange={e=>setFAirport(e.target.value)}><option value="">全部机场{defaultAirport?'（含大兴）':''}</option>{airportList.map(c=><option key={c} value={c}>{c}{c==='PEK'?' 首都':c==='PKX'?' 大兴':''}{c===defaultAirport?'·默认':''}</option>)}</select></label>}
+   {defaultAirport&&fAirport===defaultAirport&&<span style={{color:'#6b7280'}}>默认只看首都机场，改「全部机场」看大兴</span>}
    <label>时段 <select aria-label="按出发时段筛选" value={fPeriod} onChange={e=>setFPeriod(e.target.value)}><option value="">全部时段</option><option value="morning">上午</option><option value="afternoon">下午</option><option value="evening">晚上</option><option value="redeye">红眼（6点前）</option></select></label>
    <label style={{display:'inline-flex',gap:3,alignItems:'center'}}><input type="checkbox" checked={fPickOnly} onChange={e=>setFPickOnly(e.target.checked)}/>只看⭐选定/首选</label>
    <span style={{color:'#6b7280'}}>显示 {sorted.length}/{opts.length} 班</span>
