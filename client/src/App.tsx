@@ -24,17 +24,20 @@ import {
   HotelDetailPage,
 } from "@/pages/PlaceDetail";
 
+/* 2026-12-27 四步流程基石（用户亲述+Gemini/Claude review）：导航按
+   ①研究→②规划→③预订→④当日行程 顺序排，工具区以分隔线隔开；
+   行程实例（东南亚/韩国/中国）是第④步的产出，不再排最前。 */
 const NAV = [
-  { to: "/", label: "东南亚行程" },
-  { to: "/korea", label: "韩国行程" },
-  { to: "/china", label: "中国行程" },
-  { to: "/planner", label: "行程规划" },
-  { to: "/bookings", label: "预订" },
-  { to: "/travel-research", label: "旅行研究" },
-  { to: "/notes", label: "笔记" },
-  { to: "/expenses", label: "记账" },
-  { to: "/practical", label: "实用信息" },
-  { to: "/research", label: "研究状态" },
+  { to: "/travel-research", label: "① 旅行研究" },
+  { to: "/planner", label: "② 行程规划" },
+  { to: "/bookings", label: "③ 预订" },
+  { to: "/", label: "④ 东南亚行程" },
+  { to: "/korea", label: "④ 韩国行程" },
+  { to: "/china", label: "④ 中国行程" },
+  { to: "/practical", label: "实用信息", tool: true },
+  { to: "/expenses", label: "记账", tool: true },
+  { to: "/notes", label: "笔记", tool: true },
+  { to: "/research", label: "研究状态", tool: true },
 ];
 
 function Header() {
@@ -99,7 +102,11 @@ function Header() {
           </div>
         </div>
         <nav className="flex gap-1 overflow-x-auto pb-2 -mx-1 px-1">
-          {NAV.map((item) => (
+          {NAV.map((item, i) => (
+            <span key={item.to} className="flex items-center gap-1">
+              {item.tool && !NAV[i - 1]?.tool && (
+                <span aria-hidden="true" className="mx-1 h-4 w-px bg-gray-300" />
+              )}
             <NavLink
               key={item.to}
               to={item.to}
@@ -114,6 +121,7 @@ function Header() {
             >
               {item.label}
             </NavLink>
+            </span>
           ))}
         </nav>
       </div>
