@@ -6,6 +6,7 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import { useLayoutEffect, type ReactNode } from "react";
 import type { Item } from "@/guide/data";
 import { getPlaceGallery } from "@/guide/placeGalleries";
+import { getPlaceImage } from "@/guide/placeMedia";
 import { attractionGuides } from "@/guide/attractionGuides";
 import {
   findPlace,
@@ -80,7 +81,10 @@ export function PlaceDetailSections({
   hotelPriceSlot?: ReactNode;
 }) {
   const kindZh = KIND_ZH[kind];
-  const photos = getPlaceGallery(kindZh, item);
+  /* 图库为空回退 placeMedia 单图（2026-12-26 广州段：图只在 placeMedia、图库无广州条目） */
+  const galleryPhotos = getPlaceGallery(kindZh, item);
+  const fallbackImg = galleryPhotos.length ? undefined : getPlaceImage(kindZh, item);
+  const photos = fallbackImg ? [{ src: fallbackImg, title: item.name }] : galleryPhotos;
   const guide = kind === "attraction" ? attractionGuides[item.city]?.[item.name] : undefined;
   const cityId = CITY_ID_BY_ZH[item.city] || "";
   const { hotels, restaurants } = placesForCity(cityId);
@@ -339,7 +343,10 @@ export default function PlaceDetailPage({ kind }: { kind: PlaceKind }) {
 
   if (!item) return <NotFound kind={kind} />;
 
-  const photos = getPlaceGallery(kindZh, item);
+  /* 图库为空回退 placeMedia 单图（2026-12-26 广州段：图只在 placeMedia、图库无广州条目） */
+  const galleryPhotos = getPlaceGallery(kindZh, item);
+  const fallbackImg = galleryPhotos.length ? undefined : getPlaceImage(kindZh, item);
+  const photos = fallbackImg ? [{ src: fallbackImg, title: item.name }] : galleryPhotos;
   const hero = photos[0];
   const guide = kind === "attraction" ? attractionGuides[item.city]?.[item.name] : undefined;
 

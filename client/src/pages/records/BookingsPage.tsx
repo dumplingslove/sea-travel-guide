@@ -20,7 +20,9 @@ import {
 import BookingDialog, { presetFromRow } from "@/bookings/BookingDialog";
 import BookingStatusSummary from "@/bookings/BookingStatusSummary";
 import DailyDigestBanner from "@/bookings/DailyDigestBanner";
-import { nameHit, flightNoHit } from "@/bookings/nameMatch";
+import { nameHit, flightNoHit, bareName } from "@/bookings/nameMatch";
+import { getPlaceImage } from "@/guide/placeMedia";
+import { getPlaceGallery } from "@/guide/placeGalleries";
 import { priceHistoryKey, logPrice, getHistory, fmtSnapshotTime, type PriceSnapshot } from "@/bookings/flightPriceHistory";
 import { Flights, HotelCatalog, RestaurantCatalog, AttractionCatalog, Transport, usePlanScope, useFullTripSegments, planDateShort, MUST_BOOK_ATTRACTIONS, MUST_BOOK_ATTRACTION_REASONS, PointsTag, HotelPayTag, SEGMENT_POINTS_HINT, CashTipChip, FlightBuyLink, HotelBookLinks } from "@/guide/GuideApp";
 import { cities as allCities } from "@/guide/data";
@@ -73,6 +75,57 @@ const kindBadge: Record<BookingKind, string> = {
 };
 
 type Filter = BookingKind | "all" | "pending" | "confirmed";
+
+/** 预订卡片缩略图（2026-12-26 广州段返工）：预订记录本身不存图片字段，此前价格追踪/
+ * 待订/最终预定卡一律纯文字——东南亚能在预定筛选看到图是目录卡读 placeGalleries，
+ * 广州 25 条图只在 placeMedia 里、目录卡又没回退，用户在预订页全程看不到广州图。
+ * 这里按名称把记录标题对回 data.ts 目录条目取图：本类目录优先、城市对上优先、
+ * 全等优先、名字越长越具体（如「熊猫自助餐厅」胜「熊猫餐厅」）；图源 placeMedia
+ * 单图优先、图库首张兜底（与 ItineraryDayCard coverThumb 同口径）。匹配不到返回
+ * undefined，卡片照旧纯文字，不报错、不放占位图。 */
+function bookingImageFor(title: string, bkind: BookingKind, city?: string): string | undefined {
+  const bare = bareName(title);
+  if (!bare) return undefined;
+  const lists = [
+    { kind: "酒店" as const, bkind: "hotel" as BookingKind, items: hotels },
+    { kind: "餐厅" as const, bkind: "restaurant" as BookingKind, items: restaurants },
+    { kind: "景点" as const, bkind: "attraction" as BookingKind, items: attractions },
+  ];
+  let best: { score: number[]; src: string } | undefined;
+  for (const { kind, bkind: listKind, items } of lists) {
+    for (const item of items) {
+      const name = bareName(item.name);
+      const exact = name === bare;
+      if (!exact && (name.length < 3 || !(bare.includes(name) || name.includes(bare)))) continue;
+      const src = getPlaceImage(kind, item) || getPlaceGallery(kind, item)[0]?.src;
+      if (!src) continue;
+      const score = [
+        listKind === bkind ? 1 : 0,
+        city && item.city === city ? 1 : 0,
+        exact ? 1 : 0,
+        name.length,
+      ];
+      if (!best || score.some((v, i) => v !== best!.score[i] && score.slice(0, i).every((u, j) => u === best!.score[j]) && v > best!.score[i]!)) {
+        best = { score, src };
+      }
+    }
+  }
+  return best?.src;
+}
+
+function BookingThumb({ title, bkind, city }: { title: string; bkind: BookingKind; city?: string }) {
+  const src = bookingImageFor(title, bkind, city);
+  if (!src) return null;
+  return (
+    <img
+      src={src}
+      alt=""
+      aria-hidden="true"
+      loading="lazy"
+      className="w-[72px] h-[72px] rounded-lg object-cover shrink-0"
+    />
+  );
+}
 
 /** 顶部行动总览：现在要干什么，一眼看清 */
 function ActionStrip({ confirmedCount }: { confirmedCount: number }) {
@@ -1164,6 +1217,9 @@ function FavoriteActionList({
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
+                      {f.type !== "flight" && (
+                        <BookingThumb title={f.row.title} bkind={bkindFor(f.type)} city={itemCity(f)} />
+                      )}
                       <div className="min-w-0 flex-1">
                         <div className="text-[15px] font-semibold text-gray-900 leading-snug">
                           {f.row.title}
@@ -2595,6 +2651,8 @@ function FinalBookingsList({ onEdit }: { onEdit: (id: number) => void }) {
     /* 状态机/死线（2026-12-26 双模型 review） */
     status?: string;
     deadlineAt?: string;
+    /* 卡片缩略图：按标题对回目录条目取图（bookingImageFor），匹配不到为 undefined */
+    image?: string;
   }
 
   const items: FinalItem[] = [];
@@ -2652,6 +2710,7 @@ function FinalBookingsList({ onEdit }: { onEdit: (id: number) => void }) {
       pending: !row.done || data.status === "pending_cancel",
       status: data.status,
       deadlineAt: data.deadlineAt,
+      image: bookingImageFor(row.title, data.bkind, data.city),
     });
   }
   const visibleItems = items.filter((it) => it.status !== "archived");
@@ -2724,6 +2783,9 @@ function FinalBookingsList({ onEdit }: { onEdit: (id: number) => void }) {
                 aria-expanded={isOpen}
               >
                 <div className="flex items-start justify-between gap-2">
+                  {it.image && (
+                    <img src={it.image} alt="" aria-hidden="true" loading="lazy" className="w-[72px] h-[72px] rounded-lg object-cover shrink-0" />
+                  )}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${it.badgeCls}`}>

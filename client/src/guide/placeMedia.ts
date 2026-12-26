@@ -239,6 +239,19 @@ import img238 from './assets/places/d4430a078fc4.jpg';
 import img239 from './assets/places/5faa17b9c959.jpg';
 import img240 from './assets/places/c8186a5a7d08.jpg';
 import img241 from './assets/places/2fe29d20553e.jpg';
+import img242 from './assets/places/guangzhou-rosewood.jpg';
+import img243 from './assets/places/guangzhou-four-seasons.jpg';
+import img244 from './assets/places/guangzhou-ritz-carlton.jpg';
+import img245 from './assets/places/guangzhou-mandarin-oriental.jpg';
+import img246 from './assets/places/guangzhou-white-swan.jpg';
+import img247 from './assets/places/guangzhou-poly-intercontinental.jpg';
+import img248 from './assets/places/guangzhou-intercontinental.jpg';
+import img249 from './assets/places/guangzhou-westin-pazhou.jpg';
+import img250 from './assets/places/guangzhou-ji-chimelong.jpg';
+import img251 from './assets/places/guangzhou-grand-hyatt.jpg';
+import img252 from './assets/places/guangzhou-park-hyatt.jpg';
+import img253 from './assets/places/guangzhou-w.jpg';
+import img254 from './assets/places/guangzhou-sheraton.jpg';
 import momTrisKitchen from './assets/places/mom-tris-kitchen.jpg';
 import hokkien888 from './assets/galleries/888-hokkien/2.png';
 import auntieGaikLean from './assets/places/auntie-gaik-lean.jpg';
@@ -489,6 +502,19 @@ const index:Record<string,string>={
   "景点|广州|陈家祠":img239,
   "景点|广州|花城广场":img240,
   "景点|广州|广州白云国际机场":img241,
+  "酒店|广州|广州瑰丽酒店":img242,
+  "酒店|广州|广州四季酒店":img243,
+  "酒店|广州|广州富力丽思卡尔顿酒店":img244,
+  "酒店|广州|广州文华东方酒店":img245,
+  "酒店|广州|白天鹅宾馆":img246,
+  "酒店|广州|广州保利洲际酒店":img247,
+  "酒店|广州|广州洲际酒店":img248,
+  "酒店|广州|广州威斯汀琶洲酒店":img249,
+  "酒店|广州|全季酒店长隆野生动物世界店":img250,
+  "酒店|广州|广州君悦酒店":img251,
+  "酒店|广州|广州柏悦酒店":img252,
+  "酒店|广州|广州W酒店":img253,
+  "酒店|广州|广州粤海喜来登酒店":img254,
 };
 export function getPlaceImage(kind:'酒店'|'餐厅'|'景点',item:Item){return index[`${kind}|${item.city}|${item.name}`]}
 export const placeImageCount=Object.keys(index).length;
