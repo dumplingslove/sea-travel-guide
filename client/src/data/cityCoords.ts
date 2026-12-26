@@ -14,6 +14,7 @@ export const CITY_COORDS: Record<string, [number, number]> = {
   singapore: [1.3521, 103.8198],
   seoul: [37.5667, 126.9783],
   beijing: [39.9042, 116.4074],
+  guangzhou: [23.1291, 113.2644], /* 2026-12-26 审计补：广州市中心（WGS84 近似） */
   xian: [34.3416, 108.9398],
   seattle: [47.6062, -122.3321],
 };
@@ -30,6 +31,7 @@ export const CITY_ID_BY_ZH: Record<string, string> = {
   "新加坡": "singapore",
   "首尔": "seoul",
   "北京": "beijing",
+  "广州": "guangzhou",
   "西安": "xian",
   "西雅图": "seattle",
 };

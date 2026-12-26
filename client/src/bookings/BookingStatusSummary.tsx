@@ -22,7 +22,7 @@ import { placeDetailPath } from "@/guide/placeDetail";
 import { DetailLink, useDetailReturn } from "@/components/DetailReturn";
 
 /** 预订页未传 scopeCities（无保存行程）时的回退：全部 9 城（与 data.ts cities 一致，含首尔） */
-const ALL_CITIES = ["新加坡", "普吉", "曼谷", "清迈", "首尔", "槟城", "吉隆坡", "胡志明市", "富国岛"];
+const ALL_CITIES = ["新加坡", "普吉", "曼谷", "清迈", "首尔", "槟城", "吉隆坡", "胡志明市", "富国岛", "广州"]; /* 2026-12-26 审计：与 data.ts cities 对齐补广州，此前回退口径整城缺席 */
 
 /** 需要提前订票的景点（无余票数据时显示"建议提前订票"，其余显示"无需提前订票"） */
 const NEEDS_ADVANCE_BOOKING = new Set([

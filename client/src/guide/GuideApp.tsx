@@ -169,7 +169,7 @@ const currentStayRanges:Record<string,[string,string]>={
  '普吉':['2026-12-11','2026-12-14'],
  '清迈':['2026-12-15','2026-12-17'],
  '曼谷':['2026-12-18','2026-12-19'],
- '首尔':['2026-12-30','2026-12-31'],
+ /* 2026-12-26 计划变更：首尔住 2 晚作废（01-01 广州飞仁川转机），删除首尔住宿段，目录不再标 12/30–12/31 建议住宿 */
  '广州':['2026-12-28','2026-12-31'],
 };
 /** 行程城市住宿日期短标签（云端现行程优先，旧20天 route 表仅作非行程城市回退） */
@@ -1165,6 +1165,13 @@ export function Transport({scopeCities}:{scopeCities?:string[]}){const {segments
    {h:'🚕 打车软件',p:'瑞草、江南、弘大一带打车用Kakao T（站内实用信息口径）。首尔地铁本身四通八达，打车只作带娃、行李多或深夜返程的补充，别在高峰时段指望打车跨城。'},
    {h:'🧳 带娃/行李',p:'落地段行李多就走往瑞草方向的机场巴士直达酒店附近，少在地铁里换乘拖箱子。北村韩屋村坡道多，推车量力而行。首尔12月底零下，落地先给娃穿足羽绒加帽子手套再出机场。'},
    {h:'⚠️ 常见坑',p:'去南山首尔塔别信步行上山，爬到怀疑人生且天黑后下山难，老老实实坐缆车和公交。12月31日跨年市区人多、南山缆车排队久，尽量早点上山，山顶风大注意保暖。圣水洞部分店是预约制，出发前先确认，别白跑一趟。'}]},
+  '广州':{title:'地铁+打车，跨年夜靠走',sections:[
+   {h:'🚇 市内交通（地铁+打车）',p:'地铁覆盖珠江新城、海心沙（APM海心沙站）、琶洲、长隆（3号线汉溪长隆站）与老城（陈家祠、上下九、沙面一带）；带老人+推车优先打车，市区短途十几到几十元，跨区（琶洲↔长隆、珠江新城↔长隆）预留30–45分钟。跨年夜（12-31）珠江新城/海心沙周边交通管制与地铁限流常见，住海心沙岛上步行看塔、不用挤地铁回家是选英迪格的核心原因。'},
+   {h:'💳 怎么付钱',p:'微信/支付宝全覆盖，地铁可用乘车码或羊城通；早茶酒家、糖水铺扫码点单付款，现金基本用不上。老人手机提前绑好支付与乘车码，免得闸机口手忙脚乱。'},
+   {h:'✈️ 机场进城（白云机场CAN）',p:'白云机场到琶洲打车约40–50分钟、到珠江新城约35–45分钟、到长隆约45–70分钟（半夜/晚高峰浮动大）；地铁3号线北延段可达市区但换乘多、带老人小孩行李不推荐。01-01 上午飞仁川/北京，跨年夜后早班机务必提前约车，预留机场安检与托运时间。'},
+   {h:'🚕 打车软件',p:'滴滴/高德打车为主，定位写酒店全名+门牌（如海心沙英迪格临江大道32号、威斯汀凤浦中路681号）；长隆园区门口上车点拥堵，熊猫酒店用酒店接驳巴士去各园区（高峰等车可耗30–60分钟，提前出门）。'},
+   {h:'🧳 带娃/老人',p:'长隆住园区内酒店可随时回房午睡；动物世界选南门进出（平坦人少、推车友好），飞鸟乐园路面平整适合老人。老城早茶（泮溪/陶陶居/银灯）节假日排队久，工作日错峰或提前取号；沙面、永庆坊、陈家祠同片区串联，少走回头路。'},
+   {h:'⚠️ 常见坑',p:'广州只有一家洲际（保利洲际=广州洲际同家，琶洲阅江中路828号），别当两家比价重复订。早茶点心多含花生/核桃/杏仁类（核桃包、杏仁豆腐、艇仔粥花生），Dylan那份逐样问、不要默认无坚果。跨年夜江边人流大，老人小孩提前回酒店阳台/江边看塔，不去花城广场人挤人。'}]},
  };
 
  const rideApps=[
@@ -1283,7 +1290,8 @@ function AttractionGuide({onBook,standalone,initialCity,initialSpot,bookingOnly,
 }
 
 /** 旅行研究：纯参考资料库。酒店/美食/景点三个子分类，复用完整目录（含城市筛选），不带预订入口。
- * 2026-09-28 支持 URL 参数：?kind=景点|美食|酒店 &city=城市名（从行程规划跳过来时预选）。 */
+ * 2026-09-28 支持 URL 参数：?kind=景点|美食|酒店 &city=城市名（从行程规划跳过来时预选）。
+ * 2026-12-26 全站审计：initCity 此前只传景点，酒店/美食带 ?city=广州 仍落新加坡，已三类统一传。 */
 function TravelResearch(){
  const params=new URLSearchParams(typeof window!=="undefined"?window.location.search:"");
  const initKind=(params.get("kind")==="美食"||params.get("kind")==="酒店")?params.get("kind") as '美食'|'酒店':'景点';
@@ -1291,7 +1299,7 @@ function TravelResearch(){
  const initSpot=params.get("spot")||undefined;
  const [kind,setKind]=useState<'景点'|'美食'|'酒店'>(initKind);
  const kinds:{key:'景点'|'美食'|'酒店';label:string}[]=[{key:'景点',label:'🏛️ 景点'},{key:'美食',label:'🍽️ 美食'},{key:'酒店',label:'🏨 酒店'}];
- return <div className="page"><PageHero eyebrow="TRAVEL RESEARCH" title="旅行研究" summary={`出行前的参考资料库：${cities.length}城酒店、美食、景点完整研究，按城市筛选、点击展开看完整攻略。这里只做参考——定好城市和日期后，去「预订」下单。`} image={chiangmaiImg}/><div className="viewtoggle" role="tablist" aria-label="研究分类">{kinds.map(k=><button key={k.key} className={kind===k.key?'active':''} aria-selected={kind===k.key} onClick={()=>setKind(k.key)}>{k.label}</button>)}</div>{kind==='酒店'?<HotelCatalog bare/>:kind==='美食'?<RestaurantCatalog bare/>:<AttractionGuide initialCity={initCity} initialSpot={initSpot}/>}<ResearchStatus/></div>;
+ return <div className="page"><PageHero eyebrow="TRAVEL RESEARCH" title="旅行研究" summary={`出行前的参考资料库：${cities.length}城酒店、美食、景点完整研究，按城市筛选、点击展开看完整攻略。这里只做参考——定好城市和日期后，去「预订」下单。`} image={chiangmaiImg}/><div className="viewtoggle" role="tablist" aria-label="研究分类">{kinds.map(k=><button key={k.key} className={kind===k.key?'active':''} aria-selected={kind===k.key} onClick={()=>setKind(k.key)}>{k.label}</button>)}</div>{kind==='酒店'?<HotelCatalog bare initialCity={initCity}/>:kind==='美食'?<RestaurantCatalog bare initialCity={initCity}/>:<AttractionGuide initialCity={initCity} initialSpot={initSpot}/>}<ResearchStatus/></div>;
 }
 
 function CountryAdvice(){ return <div className="countryadvice">{Object.entries(countryShoppingAdvice).map(([k,c])=><div key={k} className="countrycard"><h5>{c.title}</h5>{c.lines.map((l,i)=><p key={i}>{l}</p>)}</div>)}</div>;
@@ -1398,7 +1406,8 @@ function Practical({onBook}:{onBook?:OnBook}){
  ['安全','四国治安总体良好。注意：① 财物分开放，护照放酒店保险箱；② 夜间偏僻小巷结伴；③ 摩托艇/水上项目选正规公司；④ 换汇去正规点，警惕"低价换汇"骗局；⑤ 泰国南部边境、马来西亚东部海岛暂不建议去。'],
  ['紧急电话','泰国：旅游警察1155、急救1669；新加坡：报警999、急救995；马来西亚：报警999；越南：报警113、急救115。中国驻外使领馆电话存手机里。旅行保险24小时救援电话打印一份放钱包。'],
  ['寺庙礼仪与着装','进寺庙/清真寺：脱鞋，着装遮肩过膝（备一条纱笼/薄长袖）。不要摸小孩头、不要用脚指人像。泰国王室话题慎言。参观大皇宫、双龙寺等有严格着装要求，不合规会被拦下租纱笼。'],
- ['小费文化','泰国：按摩/酒店行李给20-50泰铢小费是习惯；餐厅已收服务费可不另给。新加坡/马来西亚：一般不给小费（账单含服务费）。越南：高档餐厅可给5-10%。小费自愿，不强制，给了是对服务认可。']
+ ['广州段（国内·12-28～01-01）','全家5人4晚：12-28威斯汀琶洲、12-29长隆熊猫、12-30/31海心沙英迪格（已选定待订，实查价见预订页）。支付微信/支付宝+地铁乘车码；白云机场到琶洲约40–50分钟、到长隆约45–70分钟。跨年夜海心沙/珠江新城管制限流，住岛上步行看塔。早茶点心坚果风险逐样问（Dylan腰果/开心果过敏）。'],
+ ['小费文化','泰国：按摩/酒店行李给20-50泰铢小费是习惯；餐厅已收服务费可不另给。新加坡/马来西亚：一般不给小费（账单含服务费）。越南：高档餐厅可给5-10%.小费自愿，不强制，给了是对服务认可。']
  ];
  return <div className="page"><PageHero eyebrow="FIELD GUIDE" title="实用信息" summary="签证、天气、货币、打包、购物集中在一页，方便行前逐项收口。" image={hcmImg}/><div className="subtabs">{(['实用信息','购物推荐','打包清单','交通'] as const).map(x=><button key={x} className={mode===x?'active':''} onClick={()=>setMode(x)}>{x}</button>)}</div>{mode==='实用信息'&&<><section className="notice"><h2>出发前最后核验</h2><p>本攻略是 2026-09-12 的固定研究快照。开放时间、票价、签证、航班、天气停运、房态和预约规则请在出发前向官方渠道再次确认。</p></section><div className="infogrid visual">{info.map((x,i)=>{
  const icons=['🛂','🌤️','💳','📱','🔌','🚇','✈️','🗣️','🧾','🏥','🛡️','📞','🛕','💰'];
@@ -1409,7 +1418,7 @@ function Practical({onBook}:{onBook?:OnBook}){
 
 /** 购物推荐：行程内四城按实际行程顺序排前面，其余城市作参考。 */
 const shopRouteOrder=['新加坡','普吉','清迈','曼谷','首尔'];
-const shopDayLabel:Record<string,string>={'新加坡':'D1–D5 · 12-06～12-10','普吉':'D6–D9 · 12-11～12-14','清迈':'D10–D12 · 12-15～12-17','曼谷':'D13–D14 · 12-18～12-19','首尔':'D15–D17 · 12-30～01-01'};
+const shopDayLabel:Record<string,string>={'新加坡':'D1–D5 · 12-06～12-10','普吉':'D6–D9 · 12-11～12-14','清迈':'D10–D12 · 12-15～12-17','曼谷':'D13–D14 · 12-18～12-19','广州':'全家段 · 12-28～01-01','首尔':'01-01 转机（住宿已作废）'};
 const shopCities=[...shopRouteOrder,...cities.filter(c=>!shopRouteOrder.includes(c))];
 function MallCard({m,defaultOpen}:{m:MallDetail;defaultOpen?:boolean}){
  const [open,setOpen]=useState(!!defaultOpen);

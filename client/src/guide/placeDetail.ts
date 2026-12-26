@@ -22,6 +22,7 @@ const CITY_CODE: Record<string, string> = {
   富国岛: "phuquoc",
   新加坡: "singapore",
   首尔: "seoul",
+  广州: "guangzhou",
 };
 
 export function slugify(s: string): string {
@@ -103,6 +104,21 @@ const CUISINE_BY_NAME: Record<string, string> = {
   "Ya Kun Kaya Toast": "咖椰吐司 · 新加坡早餐",
   "Tong Tem Toh": "兰纳菜",
   "Hill Street Tai Hwa": "粿条面",
+  /* 广州段（2026-12-26 审计补）：菜系均见 data.ts meta/detail 原文（早茶/粤菜/啫啫煲/糖水） */
+  "泮溪酒家": "广式早茶 · 园林酒家",
+  "银灯食府": "广式早茶",
+  "陶陶居总店": "广式早茶 · 老字号",
+  "点都德": "广式早茶 · 连锁",
+  "广州酒家文昌总店": "粤菜 · 老字号酒家",
+  "白天鹅宏图府": "广式早茶 · 江景",
+  "炳胜品味珠江新城店": "粤菜 · 炳胜品味",
+  "惠食佳滨江大公馆": "啫啫煲 · 粤菜",
+  "常来小聚高德置地店": "粤菜",
+  "熊猫餐厅": "长隆园区餐饮",
+  "熊猫自助餐厅": "酒店自助餐",
+  "滋粥楼": "顺德菜 · 粥底火锅",
+  "南信牛奶甜品专家": "广式糖水 · 双皮奶",
+  "芬芳甜品": "广式糖水",
 };
 
 /** 菜系关键词（按具体程度排序；meta 先于 detail 查） */

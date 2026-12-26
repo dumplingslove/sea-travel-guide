@@ -26,6 +26,7 @@ const FALLBACK_CITIES = [
   "曼谷",
   "清迈",
   "首尔",
+  "广州", /* 2026-12-26 审计补：广州全家段待订记录须进每日摘要回退口径 */
 ];
 
 type MenuKey = "action" | "hotels" | "restaurants" | "flights";

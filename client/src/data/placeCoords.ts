@@ -298,6 +298,46 @@ export const cityPlaces: Record<string, CityPlaces> = {
     ],
     malls: [],
   },
+  /* 广州（2026-12-26 全站审计补）：此前 buildCandidateItems 的 zhToId 与本表均无广州，
+     预订筛选切到广州时地图整块消失（静默缺钉）。坐标为 WGS84 区域级近似
+     （precision=area/building/chain，未逐条地理编码核验；判断相对位置够用，
+     导航以地图 App 搜全名为准），后续逐条核验后可升级 exact。 */
+  guangzhou: {
+    hotels: [
+      { name: "长隆熊猫酒店", lat: 23.008, lng: 113.324, precision: "area", note: "番禺长隆度假区内（区域级近似）" },
+      { name: "广州海心沙英迪格酒店", lat: 23.113, lng: 113.318, precision: "area", note: "海心沙岛东区、临江大道32号（区域级近似）" },
+      { name: "广州威斯汀琶洲酒店", lat: 23.103, lng: 113.366, precision: "area", note: "琶洲凤浦中路681号广交会展馆C区（区域级近似）" },
+      { name: "全季酒店长隆野生动物世界店", lat: 23.012, lng: 113.317, precision: "area", note: "长隆北门一带（区域级近似）" },
+      { name: "广州君悦酒店", lat: 23.118, lng: 113.324, precision: "area", note: "珠江新城华夏路（区域级近似）" },
+      { name: "广州柏悦酒店", lat: 23.120, lng: 113.328, precision: "area", note: "珠江新城华夏路16号（区域级近似）" },
+      { name: "广州W酒店", lat: 23.117, lng: 113.325, precision: "area", note: "珠江新城冼村路（区域级近似）" },
+      { name: "广州粤海喜来登酒店", lat: 23.138, lng: 113.323, precision: "area", note: "天河体育西路（区域级近似）" },
+      { name: "广州瑰丽酒店", lat: 23.119, lng: 113.330, precision: "area", note: "周大福金融中心东塔95-107层（区域级近似）" },
+      { name: "广州四季酒店", lat: 23.117, lng: 113.318, precision: "area", note: "IFC西塔69-100层（区域级近似）" },
+      { name: "广州文华东方酒店", lat: 23.135, lng: 113.333, precision: "area", note: "天河太古汇上盖（区域级近似）" },
+      { name: "广州富力丽思卡尔顿酒店", lat: 23.113, lng: 113.323, precision: "area", note: "珠江新城兴安路3号临江（区域级近似）" },
+      { name: "白天鹅宾馆", lat: 23.104, lng: 113.239, precision: "area", note: "沙面南街1号（区域级近似）" },
+      { name: "广州保利洲际酒店", lat: 23.098, lng: 113.372, precision: "area", note: "琶洲阅江中路828号（区域级近似）" },
+      { name: "广州洲际酒店", lat: 23.098, lng: 113.372, precision: "area", note: "与保利洲际同一家、同一坐标（双名勿重复订）" },
+    ],
+    restaurants: [
+      { name: "泮溪酒家", lat: 23.118, lng: 113.233, precision: "area", note: "荔湾泮塘、龙津西路一带（区域级近似）" },
+      { name: "银灯食府", lat: 23.114, lng: 113.246, precision: "area", note: "文化公园一带（区域级近似）" },
+      { name: "陶陶居总店", lat: 23.117, lng: 113.243, precision: "area", note: "上下九第十甫路（区域级近似）" },
+      { name: "点都德", lat: 23.118, lng: 113.260, precision: "chain", note: "连锁，标市中心代表分店（区域级近似）" },
+      { name: "广州酒家文昌总店", lat: 23.117, lng: 113.240, precision: "area", note: "文昌南路（区域级近似）" },
+      { name: "白天鹅宏图府", lat: 23.104, lng: 113.239, precision: "building", note: "白天鹅宾馆内" },
+      { name: "炳胜品味珠江新城店", lat: 23.122, lng: 113.326, precision: "area", note: "珠江新城（区域级近似）" },
+      { name: "惠食佳滨江大公馆", lat: 23.102, lng: 113.280, precision: "area", note: "海珠滨江东路（区域级近似）" },
+      { name: "常来小聚高德置地店", lat: 23.120, lng: 113.328, precision: "building", note: "高德置地广场内（区域级近似）" },
+      { name: "熊猫餐厅", lat: 23.008, lng: 113.324, precision: "building", note: "长隆熊猫酒店内" },
+      { name: "熊猫自助餐厅", lat: 23.008, lng: 113.324, precision: "building", note: "长隆熊猫酒店内" },
+      { name: "滋粥楼", lat: 23.010, lng: 113.320, precision: "area", note: "番禺长隆一带（区域级近似，订位时核分店地址）" },
+      { name: "南信牛奶甜品专家", lat: 23.116, lng: 113.242, precision: "area", note: "第十甫路一带（区域级近似）" },
+      { name: "芬芳甜品", lat: 23.118, lng: 113.245, precision: "chain", note: "连锁，标老城代表分店（区域级近似）" },
+    ],
+    malls: [],
+  },
 };
 
 /** 取某城市的酒店+餐厅（DayMap / 城市地图用） */

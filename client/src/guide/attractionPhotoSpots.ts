@@ -6,6 +6,7 @@ import {spots as kualalumpur} from './photoSpots/kualalumpur';
 import {spots as hochiminh} from './photoSpots/hochiminh';
 import {spots as phuquoc} from './photoSpots/phuquoc';
 import {spots as singapore} from './photoSpots/singapore';
+import {spots as guangzhou} from './photoSpots/guangzhou';
 
 export interface PhotoSpot{
   /** 机位名称 */
@@ -31,6 +32,7 @@ const citySpots:Record<string,Record<string,PhotoSpot[]>>={
   '胡志明市':hochiminh,
   '富国岛':phuquoc,
   '新加坡':singapore,
+  '广州':guangzhou,
 };
 
 /** 取某景点的机位列表；没有数据时返回 undefined（UI 显示"整理中"）。 */

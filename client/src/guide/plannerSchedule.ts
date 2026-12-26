@@ -166,7 +166,7 @@ export function normalizeTripDays(trip?: Record<string, number>): {
 
 const AIRPORT_CODE_BY_ZH: Record<string, string> = {
   "北京": "PEK", "西安": "XIY", "新加坡": "SIN", "普吉": "HKT", "清迈": "CNX", "曼谷": "BKK",
-  "槟城": "PEN", "吉隆坡": "KUL", "胡志明市": "SGN", "富国岛": "PQC", "首尔": "ICN", "西雅图": "SEA",
+  "槟城": "PEN", "吉隆坡": "KUL", "胡志明市": "SGN", "富国岛": "PQC", "首尔": "ICN", "西雅图": "SEA", "广州": "CAN",
 };
 
 /**

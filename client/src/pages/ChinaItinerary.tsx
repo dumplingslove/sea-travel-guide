@@ -73,7 +73,7 @@ const SEG_META: Record<SegKey, { title: string; sub: string }> = {
   },
   gz: {
     title: "广州 · 全家 4 晚",
-    sub: "12-28 晚两路抵达汇合（北京组 CA1379 已选未出票、西安组航班查询中）：12-28 威斯汀琶洲、12-29 长隆熊猫酒店、12-30/31 海心沙英迪格已选定待订；5 人含奶奶外婆与 2 岁半 Dylan（腰果/开心果过敏），节奏躺平、吃早茶粤菜；01-01 分头飞首尔/北京",
+    sub: "12-28 晚两路抵达汇合（北京组 CA1379、西安组 HU7857 均已选定待订未出票）：12-28 威斯汀琶洲、12-29 长隆熊猫酒店、12-30/31 海心沙英迪格已选定待订；5 人含奶奶外婆与 2 岁半 Dylan（腰果/开心果过敏），节奏躺平、吃早茶粤菜；01-01 分头飞首尔/北京",
   },
 };
 
@@ -116,6 +116,14 @@ function entriesFromTimeline(tl: PlanTimeline | undefined): ChinaEntry[] {
 }
 
 /** 与 usePlannerTripStops 同模式：本地缓存同步出结果，云端规划到达后刷新 */
+const GUANGZHOU_FALLBACK_ENTRIES: ChinaEntry[] = [
+  { iso: "2026-12-28", dayNum: 0, seg: "gz", cityZh: "广州" },
+  { iso: "2026-12-29", dayNum: 0, seg: "gz", cityZh: "广州" },
+  { iso: "2026-12-30", dayNum: 0, seg: "gz", cityZh: "广州" },
+  { iso: "2026-12-31", dayNum: 0, seg: "gz", cityZh: "广州" },
+  { iso: "2027-01-01", dayNum: 0, seg: "gz", cityZh: "广州" },
+];
+
 function useChinaEntries(): { entries: ChinaEntry[]; loading: boolean } {
   const [state, setState] = useState<{ entries: ChinaEntry[]; loading: boolean }>(
     () => {
@@ -133,7 +141,10 @@ function useChinaEntries(): { entries: ChinaEntry[]; loading: boolean } {
     loadPlannerPlan().then((loaded) => {
       if (!alive) return;
       const entries = entriesFromTimeline(loaded?.plan?.timeline);
-      setState({ entries, loading: false });
+      /* 2026-12-26 全站审计：未登录/规划未加载时 timeline 为空，广州段整段空白
+         （东南亚行程未登录仍有日卡，口径不一致）。兜底按 chinaDays 广州固定日期
+         出卡，登录后 timeline 到达即以规划为准覆盖。 */
+      setState({ entries: entries.length ? entries : GUANGZHOU_FALLBACK_ENTRIES, loading: false });
     });
     return () => {
       alive = false;

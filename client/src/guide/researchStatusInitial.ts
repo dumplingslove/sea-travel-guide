@@ -8294,6 +8294,1405 @@ export const initialResearchStatus = {
      }
     }
    ]
+  },
+  "guangzhou": {
+   "name": "广州",
+   "total": 38,
+   "complete": 0,
+   "items": [
+    {
+     "name": "泮溪酒家",
+     "note": "【餐厅】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "餐厅",
+     "sources": {
+      "xiaohongshu": {
+       "status": "partial",
+       "posts": 2,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-xhs-evidence-2026-12-26.md",
+       "note": "2026-12-26 并入站内 xhsEvidence 2 帖，未达3帖标准"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     }
+    },
+    {
+     "name": "银灯食府",
+     "note": "【餐厅】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "餐厅",
+     "sources": {
+      "xiaohongshu": {
+       "status": "done",
+       "posts": 5,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-xhs-evidence-2026-12-26.md",
+       "note": "2026-12-26 并入站内 xhsEvidence 5 帖（详情页原帖面板可点）"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     }
+    },
+    {
+     "name": "陶陶居总店",
+     "note": "【餐厅】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "餐厅",
+     "sources": {
+      "xiaohongshu": {
+       "status": "done",
+       "posts": 6,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-xhs-evidence-2026-12-26.md",
+       "note": "2026-12-26 并入站内 xhsEvidence 6 帖（详情页原帖面板可点）"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     }
+    },
+    {
+     "name": "点都德",
+     "note": "【餐厅】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "餐厅",
+     "sources": {
+      "xiaohongshu": {
+       "status": "done",
+       "posts": 4,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-xhs-evidence-2026-12-26.md",
+       "note": "2026-12-26 并入站内 xhsEvidence 4 帖（详情页原帖面板可点）"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     }
+    },
+    {
+     "name": "广州酒家文昌总店",
+     "note": "【餐厅】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "餐厅",
+     "sources": {
+      "xiaohongshu": {
+       "status": "done",
+       "posts": 3,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-xhs-evidence-2026-12-26.md",
+       "note": "2026-12-26 并入站内 xhsEvidence 3 帖（详情页原帖面板可点）"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     }
+    },
+    {
+     "name": "白天鹅宏图府",
+     "note": "【餐厅】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "餐厅",
+     "sources": {
+      "xiaohongshu": {
+       "status": "partial",
+       "posts": 1,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-xhs-evidence-2026-12-26.md",
+       "note": "2026-12-26 并入站内 xhsEvidence 1 帖，未达3帖标准"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     }
+    },
+    {
+     "name": "炳胜品味珠江新城店",
+     "note": "【餐厅】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "餐厅",
+     "sources": {
+      "xiaohongshu": {
+       "status": "done",
+       "posts": 5,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-xhs-evidence-2026-12-26.md",
+       "note": "2026-12-26 并入站内 xhsEvidence 5 帖（详情页原帖面板可点）"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     }
+    },
+    {
+     "name": "惠食佳滨江大公馆",
+     "note": "【餐厅】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "餐厅",
+     "sources": {
+      "xiaohongshu": {
+       "status": "partial",
+       "posts": 2,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-xhs-evidence-2026-12-26.md",
+       "note": "2026-12-26 并入站内 xhsEvidence 2 帖，未达3帖标准"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     }
+    },
+    {
+     "name": "常来小聚高德置地店",
+     "note": "【餐厅】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "餐厅",
+     "sources": {
+      "xiaohongshu": {
+       "status": "partial",
+       "posts": 1,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-xhs-evidence-2026-12-26.md",
+       "note": "2026-12-26 并入站内 xhsEvidence 1 帖，未达3帖标准"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     }
+    },
+    {
+     "name": "熊猫餐厅",
+     "note": "【餐厅】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "餐厅",
+     "sources": {
+      "xiaohongshu": {
+       "status": "partial",
+       "posts": 1,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-xhs-evidence-2026-12-26.md",
+       "note": "2026-12-26 并入站内 xhsEvidence 1 帖，未达3帖标准"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     }
+    },
+    {
+     "name": "熊猫自助餐厅",
+     "note": "【餐厅】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "餐厅",
+     "sources": {
+      "xiaohongshu": {
+       "status": "done",
+       "posts": 3,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-xhs-evidence-2026-12-26.md",
+       "note": "2026-12-26 并入站内 xhsEvidence 3 帖（详情页原帖面板可点）"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     }
+    },
+    {
+     "name": "滋粥楼",
+     "note": "【餐厅】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "餐厅",
+     "sources": {
+      "xiaohongshu": {
+       "status": "partial",
+       "posts": 1,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-xhs-evidence-2026-12-26.md",
+       "note": "2026-12-26 并入站内 xhsEvidence 1 帖，未达3帖标准"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     }
+    },
+    {
+     "name": "南信牛奶甜品专家",
+     "note": "【餐厅】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "餐厅",
+     "sources": {
+      "xiaohongshu": {
+       "status": "partial",
+       "posts": 1,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-xhs-evidence-2026-12-26.md",
+       "note": "2026-12-26 并入站内 xhsEvidence 1 帖，未达3帖标准"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     }
+    },
+    {
+     "name": "芬芳甜品",
+     "note": "【餐厅】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "餐厅",
+     "sources": {
+      "xiaohongshu": {
+       "status": "partial",
+       "posts": 1,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-xhs-evidence-2026-12-26.md",
+       "note": "2026-12-26 并入站内 xhsEvidence 1 帖，未达3帖标准"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     }
+    },
+    {
+     "name": "长隆野生动物世界",
+     "note": "【景点】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "景点",
+     "sources": {
+      "xiaohongshu": {
+       "status": "done",
+       "posts": 5,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-xhs-evidence-2026-12-26.md",
+       "note": "2026-12-26 并入站内 xhsEvidence 5 帖（详情页原帖面板可点）"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     }
+    },
+    {
+     "name": "长隆飞鸟乐园",
+     "note": "【景点】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "景点",
+     "sources": {
+      "xiaohongshu": {
+       "status": "partial",
+       "posts": 1,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-xhs-evidence-2026-12-26.md",
+       "note": "2026-12-26 并入站内 xhsEvidence 1 帖，未达3帖标准"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     }
+    },
+    {
+     "name": "广州塔",
+     "note": "【景点】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "景点",
+     "sources": {
+      "xiaohongshu": {
+       "status": "partial",
+       "posts": 2,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-xhs-evidence-2026-12-26.md",
+       "note": "2026-12-26 并入站内 xhsEvidence 2 帖，未达3帖标准"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     }
+    },
+    {
+     "name": "海心沙亚运公园",
+     "note": "【景点】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "景点",
+     "sources": {
+      "xiaohongshu": {
+       "status": "partial",
+       "posts": 2,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-xhs-evidence-2026-12-26.md",
+       "note": "2026-12-26 并入站内 xhsEvidence 2 帖，未达3帖标准"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     }
+    },
+    {
+     "name": "沙面岛",
+     "note": "【景点】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "景点",
+     "sources": {
+      "xiaohongshu": {
+       "status": "partial",
+       "posts": 1,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-xhs-evidence-2026-12-26.md",
+       "note": "2026-12-26 并入站内 xhsEvidence 1 帖，未达3帖标准"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     }
+    },
+    {
+     "name": "永庆坊",
+     "note": "【景点】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "景点",
+     "sources": {
+      "xiaohongshu": {
+       "status": "partial",
+       "posts": 2,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-xhs-evidence-2026-12-26.md",
+       "note": "2026-12-26 并入站内 xhsEvidence 2 帖，未达3帖标准"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     }
+    },
+    {
+     "name": "陈家祠",
+     "note": "【景点】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "景点",
+     "sources": {
+      "xiaohongshu": {
+       "status": "done",
+       "posts": 4,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-xhs-evidence-2026-12-26.md",
+       "note": "2026-12-26 并入站内 xhsEvidence 4 帖（详情页原帖面板可点）"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     }
+    },
+    {
+     "name": "花城广场",
+     "note": "【景点】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "景点",
+     "sources": {
+      "xiaohongshu": {
+       "status": "partial",
+       "posts": 1,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-xhs-evidence-2026-12-26.md",
+       "note": "2026-12-26 并入站内 xhsEvidence 1 帖，未达3帖标准"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     }
+    },
+    {
+     "name": "广州白云国际机场",
+     "note": "【景点】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "景点",
+     "sources": {
+      "xiaohongshu": {
+       "status": "partial",
+       "posts": 2,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-xhs-evidence-2026-12-26.md",
+       "note": "2026-12-26 并入站内 xhsEvidence 2 帖，未达3帖标准"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     }
+    },
+    {
+     "name": "长隆熊猫酒店",
+     "note": "【酒店】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "酒店",
+     "sources": {
+      "xiaohongshu": {
+       "status": "done",
+       "posts": 6,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-xhs-evidence-2026-12-26.md",
+       "note": "2026-12-26 并入站内 xhsEvidence 6 帖（详情页原帖面板可点）"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     },
+     "chain": "长隆集团",
+     "tier": "主题度假"
+    },
+    {
+     "name": "广州海心沙英迪格酒店",
+     "note": "【酒店】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "酒店",
+     "sources": {
+      "xiaohongshu": {
+       "status": "done",
+       "posts": 6,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-xhs-evidence-2026-12-26.md",
+       "note": "2026-12-26 并入站内 xhsEvidence 6 帖（详情页原帖面板可点）"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     },
+     "chain": "IHG 英迪格",
+     "tier": "精品"
+    },
+    {
+     "name": "广州威斯汀琶洲酒店",
+     "note": "【酒店】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "酒店",
+     "sources": {
+      "xiaohongshu": {
+       "status": "pending",
+       "posts": 0,
+       "target": 3,
+       "note": "2026-12-26 第一晚备选：小红书原帖未读（限流），口碑为网页真人帖兜底并已在详情面板如实标注 source=web、计数0/0/0"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     },
+     "chain": "Marriott 万豪",
+     "tier": "高端"
+    },
+    {
+     "name": "全季酒店长隆野生动物世界店",
+     "note": "【酒店】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "酒店",
+     "sources": {
+      "xiaohongshu": {
+       "status": "pending",
+       "posts": 0,
+       "target": 3,
+       "note": "2026-12-26 第一晚备选：小红书原帖未读（限流），口碑为网页真人帖兜底并已在详情面板如实标注 source=web、计数0/0/0"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     },
+     "chain": "华住全季",
+     "tier": "中端"
+    },
+    {
+     "name": "广州君悦酒店",
+     "note": "【酒店】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "酒店",
+     "sources": {
+      "xiaohongshu": {
+       "status": "pending",
+       "posts": 0,
+       "target": 3,
+       "note": "2026-12-26 第一晚备选：小红书原帖未读（限流），口碑为网页真人帖兜底并已在详情面板如实标注 source=web、计数0/0/0"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     },
+     "chain": "Hyatt 凯悦",
+     "tier": "奢华"
+    },
+    {
+     "name": "广州柏悦酒店",
+     "note": "【酒店】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "酒店",
+     "sources": {
+      "xiaohongshu": {
+       "status": "pending",
+       "posts": 0,
+       "target": 3,
+       "note": "2026-12-26 第一晚备选：小红书原帖未读（限流），口碑为网页真人帖兜底并已在详情面板如实标注 source=web、计数0/0/0"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     },
+     "chain": "Hyatt 凯悦",
+     "tier": "顶奢"
+    },
+    {
+     "name": "广州W酒店",
+     "note": "【酒店】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "酒店",
+     "sources": {
+      "xiaohongshu": {
+       "status": "pending",
+       "posts": 0,
+       "target": 3,
+       "note": "2026-12-26 第一晚备选：小红书原帖未读（限流），口碑为网页真人帖兜底并已在详情面板如实标注 source=web、计数0/0/0"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     },
+     "chain": "Marriott 万豪",
+     "tier": "奢华"
+    },
+    {
+     "name": "广州粤海喜来登酒店",
+     "note": "【酒店】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "酒店",
+     "sources": {
+      "xiaohongshu": {
+       "status": "pending",
+       "posts": 0,
+       "target": 3,
+       "note": "2026-12-26 第一晚备选：小红书原帖未读（限流），口碑为网页真人帖兜底并已在详情面板如实标注 source=web、计数0/0/0"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     },
+     "chain": "Marriott 万豪",
+     "tier": "高端"
+    },
+    {
+     "name": "广州瑰丽酒店",
+     "note": "【酒店】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "酒店",
+     "sources": {
+      "xiaohongshu": {
+       "status": "done",
+       "posts": 4,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-hotels-import-2026-12-26.ts",
+       "note": "2026-12-26 顶奢梯队并入站内 xhsEvidence 4 帖（详情页原帖面板可点）"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     },
+     "chain": "Rosewood 瑰丽",
+     "tier": "顶奢"
+    },
+    {
+     "name": "广州四季酒店",
+     "note": "【酒店】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "酒店",
+     "sources": {
+      "xiaohongshu": {
+       "status": "done",
+       "posts": 4,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-hotels-import-2026-12-26.ts",
+       "note": "2026-12-26 顶奢梯队并入站内 xhsEvidence 4 帖（详情页原帖面板可点）"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     },
+     "chain": "Four Seasons 四季",
+     "tier": "顶奢"
+    },
+    {
+     "name": "广州文华东方酒店",
+     "note": "【酒店】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "酒店",
+     "sources": {
+      "xiaohongshu": {
+       "status": "done",
+       "posts": 4,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-hotels-import-2026-12-26.ts",
+       "note": "2026-12-26 顶奢梯队并入站内 xhsEvidence 4 帖（详情页原帖面板可点）"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     },
+     "chain": "Mandarin Oriental 文华东方",
+     "tier": "顶奢"
+    },
+    {
+     "name": "广州富力丽思卡尔顿酒店",
+     "note": "【酒店】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "酒店",
+     "sources": {
+      "xiaohongshu": {
+       "status": "done",
+       "posts": 4,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-hotels-import-2026-12-26.ts",
+       "note": "2026-12-26 顶奢梯队并入站内 xhsEvidence 4 帖（详情页原帖面板可点）"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     },
+     "chain": "Marriott 万豪",
+     "tier": "顶奢"
+    },
+    {
+     "name": "白天鹅宾馆",
+     "note": "【酒店】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "酒店",
+     "sources": {
+      "xiaohongshu": {
+       "status": "done",
+       "posts": 4,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-hotels-import-2026-12-26.ts",
+       "note": "2026-12-26 顶奢梯队并入站内 xhsEvidence 4 帖（详情页原帖面板可点）"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     },
+     "chain": "独立",
+     "tier": "奢华"
+    },
+    {
+     "name": "广州保利洲际酒店",
+     "note": "【酒店】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "酒店",
+     "sources": {
+      "xiaohongshu": {
+       "status": "done",
+       "posts": 3,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-hotels-import-2026-12-26.ts",
+       "note": "2026-12-26 顶奢梯队并入站内 xhsEvidence 3 帖（详情页原帖面板可点）"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     },
+     "chain": "IHG 洲际",
+     "tier": "奢华"
+    },
+    {
+     "name": "广州洲际酒店",
+     "note": "【酒店】广州全家段 2026-12-28–01-01（2026-12-26 新增/审计补入研究状态，此前研究页整城缺席）",
+     "type": "酒店",
+     "sources": {
+      "xiaohongshu": {
+       "status": "done",
+       "posts": 3,
+       "target": 3,
+       "evidence": "hidden_files/guangzhou-hotels-import-2026-12-26.ts",
+       "note": "2026-12-26 顶奢梯队并入站内 xhsEvidence 3 帖（详情页原帖面板可点）"
+      },
+      "photos": {
+       "status": "partial",
+       "target": 5,
+       "verified": 1,
+       "note": "2026-12-26 目录封面图已接入 placeMedia 并真站核验加载；详情图库多图未按东南亚5张标准补齐"
+      },
+      "details": {
+       "status": "done",
+       "note": "2026-12-26 data.ts detail/meta/best 已上站，详情事实 overrides 已补地址/价格口径"
+      },
+      "chinese_sites": {
+       "status": "pending",
+       "note": "未按东南亚六源口径系统核中文站评价（广州段以小红书+实查价为主）"
+      },
+      "google_maps": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 Google Maps 评分；地图坐标为区域级近似"
+      },
+      "tripadvisor": {
+       "status": "pending",
+       "note": "未按东南亚六源口径核 TripAdvisor（国内段参考价值低，如实标 pending 不冒充 done）"
+      }
+     },
+     "chain": "IHG 洲际",
+     "tier": "奢华"
+    }
+   ]
   }
  },
  "complete_items": 142,
@@ -8441,7 +9840,8 @@ export const initialResearchStatus = {
    "details": 26,
    "de": 26,
    "all_done": 23
-  }
+  },
+  "guangzhou": {"total": 38, "tripadvisor": 0, "ta": 0, "google_maps": 0, "gm": 0, "chinese_sites": 0, "cs": 0, "xiaohongshu": 17, "xhs_done": 17, "photos": 0, "ph": 0, "details": 38, "de": 38, "all_done": 0}
  },
  "targets": {
   "chinese_sites": "done",
@@ -8451,6 +9851,6 @@ export const initialResearchStatus = {
   "tripadvisor": "done",
   "xiaohongshu": "3篇高流量帖（2026-09-22用户放款标准；旧≥10帖口径已作废，宁曼路10/10保留done）"
  },
- "total_locations": 232,
+ "total_locations": 270,
  "updated_at": "2026-12-07T10:47:56Z"
 };
