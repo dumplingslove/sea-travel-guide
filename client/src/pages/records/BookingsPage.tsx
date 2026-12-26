@@ -2932,7 +2932,7 @@ function FinalBookingsList({ onEdit }: { onEdit: (id: number) => void }) {
                       {it.lines.map((ln, i) => (
                         <div key={i} className={`grid grid-cols-[5.5rem_1fr] text-sm ${i % 2 ? "bg-gray-50" : "bg-white"}`}>
                           <dt className="px-2.5 py-1.5 text-gray-500 border-r border-gray-100">{ln.label}</dt>
-                          <dd className="px-2.5 py-1.5 text-gray-800 font-medium break-words min-w-0">{ln.value}</dd>
+                          <dd className="px-2.5 py-1.5 text-gray-800 font-medium break-words min-w-0 whitespace-pre-line">{ln.value}</dd>
                         </div>
                       ))}
                     </dl>
