@@ -1394,7 +1394,7 @@ function FavoriteActionList({
                         })()}
                         {/* 2026-10-17 用户：价格追踪是付款 checklist——积分/用卡弹窗也要在这里能打开，
                             不许只在预定筛选有；点标签当前页弹窗，不跳页 */}
-                        {f.type === "flight" && (
+                        {f.type === "flight" && f.flight?.currency !== "CNY" && flightLeg?.currency !== "CNY" && (
                           <div className="mt-1.5"><PointsTag text={f.row.title} seg={flightLeg?.dbSeg} /><CashTipChip text={f.row.title} seg={flightLeg?.dbSeg} /><FlightBuyLink text={f.row.title} /></div>
                         )}
                         {f.type === "hotel" && (
