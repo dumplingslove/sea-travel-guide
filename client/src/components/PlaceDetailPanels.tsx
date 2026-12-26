@@ -75,10 +75,13 @@ export function AvoidPanel({ item, kind }: { item: Item; kind: DetailKind }) {
   );
 }
 
-/** 小红书口碑：结论 + 推荐/谨慎/避雷统计 + 推荐理由 */
+/** 小红书口碑：结论 + 推荐/谨慎/避雷统计 + 推荐理由；
+ * source:'web'（小红书未读、网页兜底）改「网页口碑（小红书未读）」，
+ * 隐藏核验进度、推荐/谨慎/避雷计数与推荐徽章 */
 export function XhsReviewPanel({ item }: { item: Item }) {
   const a = getXhsAssessment(item);
   const evidence = xhsEvidence[item.name] || [];
+  const web = a?.source === "web";
   const tone =
     a?.verdict === "推荐"
       ? "bg-green-600"
@@ -86,8 +89,19 @@ export function XhsReviewPanel({ item }: { item: Item }) {
         ? "bg-red-600"
         : "bg-amber-600";
   return (
-    <Section title="📱 小红书口碑">
-      {a ? (
+    <Section title={web ? "🌐 网页口碑（小红书未读）" : "📱 小红书口碑"}>
+      {a && web ? (
+        <div className="space-y-3">
+          <div className="border-t-2 border-teal-600 bg-teal-50/60 rounded-b-lg p-3">
+            <p className="text-xs font-bold text-teal-800 mb-1">为什么考虑</p>
+            <p className="text-sm text-gray-700 leading-relaxed">{a.why}</p>
+          </div>
+          <div className="border-t-2 border-red-400 bg-red-50/60 rounded-b-lg p-3">
+            <p className="text-xs font-bold text-red-800 mb-1">应该避雷</p>
+            <p className="text-sm text-gray-700 leading-relaxed">{a.avoidNote}</p>
+          </div>
+        </div>
+      ) : a ? (
         <>
           <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
             <span

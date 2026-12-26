@@ -644,6 +644,8 @@ export interface ResearchEntry {
   name: string;
   verdict?: string;
   why?: string;
+  /** true=小红书未读、网页口碑兜底：不显示推荐徽章与小红书篇数 */
+  web?: boolean;
   count: number;
   links: { title: string; url: string; note: string }[];
 }
@@ -655,8 +657,9 @@ export function researchEntryFor(item: Item | undefined, displayName?: string): 
   if (!links.length && !as) return null;
   return {
     name: displayName ?? item.name,
-    verdict: as?.verdict,
+    verdict: as?.source === "web" ? undefined : as?.verdict,
     why: as?.why,
+    web: as?.source === "web",
     count: links.length,
     links: links.slice(0, 3),
   };
@@ -692,7 +695,7 @@ export function DayResearchSection({ entries }: { entries: ResearchEntry[] }) {
                     {e.verdict}
                   </span>
                 )}
-                <span className="text-xs text-gray-500">小红书 {e.count} 篇实证</span>
+                <span className="text-xs text-gray-500">{e.web ? "网页口碑（小红书未读）" : `小红书 ${e.count} 篇实证`}</span>
               </div>
               {e.why && <p className="text-xs text-gray-700 mt-1">结论：{e.why}</p>}
               {e.links.length > 0 && (

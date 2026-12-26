@@ -84,6 +84,9 @@ type Filter = BookingKind | "all" | "pending" | "confirmed";
  * 单图优先、图库首张兜底（与 ItineraryDayCard coverThumb 同口径）。匹配不到返回
  * undefined，卡片照旧纯文字，不报错、不放占位图。 */
 function bookingImageFor(title: string, bkind: BookingKind, city?: string): string | undefined {
+  /* 误配防护：交通/其他不取地点图；给了城市只配同城条目（city 拦截）；
+     短标题不靠子串乱配——子串匹配要求短边 ≥4 字且短/长比 ≥0.5，全等除外 */
+  if (bkind === "transport" || bkind === "other") return undefined;
   const bare = bareName(title);
   if (!bare) return undefined;
   const lists = [
@@ -94,9 +97,12 @@ function bookingImageFor(title: string, bkind: BookingKind, city?: string): stri
   let best: { score: number[]; src: string } | undefined;
   for (const { kind, bkind: listKind, items } of lists) {
     for (const item of items) {
+      if (city && item.city !== city) continue;
       const name = bareName(item.name);
       const exact = name === bare;
-      if (!exact && (name.length < 3 || !(bare.includes(name) || name.includes(bare)))) continue;
+      const shorter = Math.min(name.length, bare.length);
+      const longer = Math.max(name.length, bare.length);
+      if (!exact && (shorter < 4 || shorter / longer < 0.5 || !(bare.includes(name) || name.includes(bare)))) continue;
       const src = getPlaceImage(kind, item) || getPlaceGallery(kind, item)[0]?.src;
       if (!src) continue;
       const score = [

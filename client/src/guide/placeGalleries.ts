@@ -1,4 +1,18 @@
 import type { Item } from './data';
+import gzRosewood from "./assets/places/guangzhou-rosewood.jpg";
+import gzRosewood2 from "./assets/places/guangzhou-rosewood-2.jpg";
+import gzFourSeasons from "./assets/places/guangzhou-four-seasons.jpg";
+import gzFourSeasons2 from "./assets/places/guangzhou-four-seasons-2.jpg";
+import gzMandarin from "./assets/places/guangzhou-mandarin-oriental.jpg";
+import gzMandarin2 from "./assets/places/guangzhou-mandarin-oriental-2.jpg";
+import gzRitz from "./assets/places/guangzhou-ritz-carlton.jpg";
+import gzRitz2 from "./assets/places/guangzhou-ritz-carlton-2.jpg";
+import gzWhiteSwan from "./assets/places/guangzhou-white-swan.jpg";
+import gzWhiteSwan2 from "./assets/places/guangzhou-white-swan-2.jpg";
+import gzPolyIc from "./assets/places/guangzhou-poly-intercontinental.jpg";
+import gzPolyIc2 from "./assets/places/guangzhou-poly-intercontinental-2.jpg";
+import gzIc from "./assets/places/guangzhou-intercontinental.jpg";
+import gzIc2 from "./assets/places/guangzhou-intercontinental-2.jpg";
 import h888a from './assets/galleries/888-hokkien/1.jpg';
 import h888b from './assets/galleries/888-hokkien/2.png';
 import h888c from './assets/galleries/888-hokkien/3.jpg';
@@ -2347,6 +2361,13 @@ const galleries:Record<string,PlacePhoto[]>={
   "餐厅|首尔|王妃家烤肉 Wangbijib":[{src:g1292,sourceUrl:"https://www.ladyironchef.com/2017/10/wangbijib-myeongdong/",title:"王妃家烤肉（来源：ladyironchef.com，2026-10-05 收录）"},{src:g2024,sourceUrl:"https://ktrip.blogsailing.com/wangbijip-%ec%99%95%eb%b9%84%ec%a7%91/",title:"王妃家烤肉明洞3号店日景门面：왕비집木招牌＋王妃家＋肉品灯箱（来源 ktrip.blogsailing.com，2026-11-09 收录）"},{src:g2025,sourceUrl:"https://ameblo.jp/opera6605/entry-12872410234.html",title:"王妃家烤肉明洞2号店夜景正门：왕비집木招牌＋王妃家炭火烤肉专门店＋楼梯入口＋菜单立牌（来源 ameblo.jp，2026-11-09 收录）"},{src:g2026,sourceUrl:"https://wanderme.net/img/poi/wangbijib-myeongdong-center-store-seoul-south-korea/hr",title:"王妃家烤肉店内就餐区：铜色排烟罩＋木墙＋整齐餐桌（来源 wanderme.net 图片，来源页未返回，2026-11-09 收录）"},{src:g2027,sourceUrl:"https://drftblog.com/blog/post/wang-fei-jia-shou-er-ming-dong-mei-shi-tui-jian",title:"王妃家烤肉韩牛炭火＋满桌小菜：铜罩炭火网架上烤韩牛里脊＋泡菜杂菜蘑菇蒜片（来源 drftblog.com，2026-11-09 收录）"}],
   "餐厅|首尔|神仙雪浓汤 Sinseon Seolleongtang":[{src:g1293,sourceUrl:"http://www.j-e-a-n.com/2018/02/myeongdong-seoul-eat-sinseon.html",title:"神仙雪浓汤（来源：j-e-a-n.com，2026-10-05 收录）"},{src:g2028,sourceUrl:"http://www.j-e-a-n.com/2018/02/myeongdong-seoul-eat-sinseon.html",title:"神仙雪浓汤明洞店夜景门面：신선설농탕招牌＋24小时营业＋二楼就餐区人流（来源 j-e-a-n.com，2026-11-09 收录）"},{src:g2029,sourceUrl:"https://cf.creatrip.com/original/blog/7219/qebzn5v8xnnz5l6ki0obor6xrsyi6q7k.png?d=2800&q=80&f=webp",title:"神仙雪浓汤明洞店日景门面：SINCE 1981＋雪花窗贴＋菜品灯箱＋红色围挡（来源 creatrip 图片，来源页未返回，2026-11-09 收录）"},{src:g2030,sourceUrl:"https://auntie.tw/myeongdong_kood/",title:"神仙雪浓汤饺子雪浓汤：石锅饺子＋海苔蛋丝＋清汤（来源 auntie.tw，2026-11-09 收录）"},{src:g2031,sourceUrl:"https://angelala.tw/inseon-seolleongtang/",title:"神仙雪浓汤百岁雪浓汤：牛肉片＋红枣＋饺子泡菜全桌（来源 angelala.tw，2026-11-09 收录）"}],
   "餐厅|首尔|陈玉华一只鸡 Jinokhwa":[{src:g1294,sourceUrl:"https://th.trip.com/restaurant/south-korea/seoul/detail/granny-jin-ok-hwa-original-dakhanmari-10560297/",title:"陈玉华一只鸡（来源：trip.com，2026-10-05 收录）"},{src:g2032,sourceUrl:"https://kotourlive-images.s3.ap-northeast-1.amazonaws.com/travel-guide/detail/1785886000025_0f9b97d1_job1898_78d23889.png",title:"陈玉华一只鸡日景门面：진옥화할매大招牌＋奶奶肖像圆形徽标＋玻璃门内就餐区（来源 kotourlive 图片，2026-11-09 收录）"},{src:g2033,sourceUrl:"https://www.getplannery.com/guides/south-korea/seoul/jongno-bukchon",title:"陈玉华一只鸡夜景排队：门口长队＋18号门牌＋灯球走廊（来源 getplannery.com，2026-11-09 收录）"},{src:g2034,sourceUrl:"https://creatrip.com/zh-CN/blog/5164",title:"陈玉华一只鸡一只鸡锅：整鸡＋土豆大葱滚汤＋汤勺（来源 creatrip.com，2026-11-09 收录）"},{src:g2035,sourceUrl:"https://creatrip.com/zh-CN/blog/5164",title:"陈玉华一只鸡店内就餐区：满座食客＋墙面价目表＋服务员上菜（来源 creatrip.com，2026-11-09 收录）"}],
+  "酒店|广州|广州瑰丽酒店":[{src:gzRosewood,title:"广州瑰丽酒店（2026-12-26 收录，来源页待复核）"},{src:gzRosewood2,title:"广州瑰丽酒店（2026-12-26 收录，来源页待复核）"}],
+  "酒店|广州|广州四季酒店":[{src:gzFourSeasons,title:"广州四季酒店（2026-12-26 收录，来源页待复核）"},{src:gzFourSeasons2,title:"广州四季酒店（2026-12-26 收录，来源页待复核）"}],
+  "酒店|广州|广州文华东方酒店":[{src:gzMandarin,title:"广州文华东方酒店（2026-12-26 收录，来源页待复核）"},{src:gzMandarin2,title:"广州文华东方酒店（2026-12-26 收录，来源页待复核）"}],
+  "酒店|广州|广州富力丽思卡尔顿酒店":[{src:gzRitz,title:"广州富力丽思卡尔顿酒店（2026-12-26 收录，来源页待复核）"},{src:gzRitz2,title:"广州富力丽思卡尔顿酒店（2026-12-26 收录，来源页待复核）"}],
+  "酒店|广州|白天鹅宾馆":[{src:gzWhiteSwan,title:"白天鹅宾馆（2026-12-26 收录，来源页待复核）"},{src:gzWhiteSwan2,title:"白天鹅宾馆（2026-12-26 收录，来源页待复核）"}],
+  "酒店|广州|广州保利洲际酒店":[{src:gzPolyIc,title:"广州保利洲际酒店（2026-12-26 收录，来源页待复核）"},{src:gzPolyIc2,title:"广州保利洲际酒店（2026-12-26 收录，来源页待复核）"}],
+  "酒店|广州|广州洲际酒店":[{src:gzIc,title:"广州洲际酒店（2026-12-26 收录，来源页待复核）"},{src:gzIc2,title:"广州洲际酒店（2026-12-26 收录，来源页待复核）"}],
  };
 export function getPlaceGallery(kind:'酒店'|'餐厅'|'景点',item:Item){return galleries[`${kind}|${item.city}|${item.name}`]||[]}
 export const placeGalleryPlaceCount=Object.values(galleries).filter(x=>x.length>=5).length;

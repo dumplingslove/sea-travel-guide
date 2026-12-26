@@ -10,7 +10,7 @@ for(const [name,links] of Object.entries(manualSecondaryEvidence)){
 export type GuideKind='酒店'|'餐厅'|'景点';
 export type EvidenceLink={title:string;url:string;note:string};
 export type GuideFacts={address:string;hours:string;price:string;schedule:string;transit:string;action:string;verification:string};
-export type XhsAssessment={verdict:'推荐'|'谨慎选择'|'不推荐';recommend:number;caution:number;avoid:number;why:string;avoidNote:string};
+export type XhsAssessment={verdict:'推荐'|'谨慎选择'|'不推荐';recommend:number;caution:number;avoid:number;why:string;avoidNote:string;/** web=小红书未读、网页真人帖兜底：面板改「网页口碑（小红书未读）」，不显示核验计数与推荐徽章 */source?:'xhs'|'web'};
 
 const L=(title:string,url:string,note:string):EvidenceLink=>({title,url,note});
 
@@ -1242,7 +1242,11 @@ export const generatedGuideFacts:Record<string,GuideFacts>=Object.fromEntries(al
 export const guideFactsCount=Object.keys(generatedGuideFacts).length;
 
 export function getGuideFacts(item:Item,_kind:GuideKind):GuideFacts{
- return {...generatedGuideFacts[factsKey(item)]!,...overrides[item.name]};
+ const facts={...generatedGuideFacts[factsKey(item)]!,...overrides[item.name]};
+ /* 核验文案按当前证据现算：generatedGuideFacts 生成时点之后并入的帖子（广州段等）
+    此前仍显示「小红书专帖证据暂缺」，已有帖时必须隐藏该说法 */
+ facts.verification=xhsEvidence[item.name]?.length?'小红书已核验样本 + 公开资料交叉核对':'公开资料已整理；小红书专帖证据暂缺';
+ return facts;
 }
 
 export const strictResearchLinkCount=new Set(Object.values(xhsEvidence).flat().map(link=>link.url)).size;
@@ -1544,7 +1548,7 @@ Object.assign(xhsEvidence,{
 });
 Object.assign(xhsAssessments,{
   '长隆熊猫酒店': { verdict: '谨慎选择', recommend: 2, caution: 2, avoid: 2, why: '为位置和主题付费：住园区内、熊猫三宝巡游、老人低龄娃可随时回房休息；王子家庭房大床+儿童小床、双床可加床围栏。', avoidNote: '基础房硬件被比作普通快捷酒店、隔音与儿童乐园20:00关闭是硬伤；去各园区都要走约10分钟/等接驳车，老人睡眠浅要求高楼层安静房；不能外卖进房。自助餐坚果糕点多，Dylan食物逐样问。' },
-  '广州海心沙英迪格酒店': { verdict: '推荐', recommend: 4, caution: 1, avoid: 1, why: '海心沙岛内闹中取静，躺床看广州塔江景、恒温无边泳池、早餐品种多受夸，步行花城广场/海心桥，推车散步对老人小孩友好。', avoidNote: '隔音差（木地板脚步声）、服务人手不足、部分房型无浴缸/要走半层楼梯——选高楼层安静侧、电梯直达楼层；泳池有冬季维护关闭先例，出发前电话确认。早餐坚果点心逐样问。' },
+  '广州海心沙英迪格酒店': { verdict: '推荐', recommend: 4, caution: 1, avoid: 1, why: '海心沙岛内闹中取静，躺床看广州塔江景、早餐品种多受夸，步行花城广场/海心桥，推车散步对老人小孩友好；泳池 2026-12-21 至 2027-02-28 维护关闭，跨年两晚游不了，选它为岛上位置+塔景+Select credit，不为泳池。', avoidNote: '泳池维护关闭 2026-12-21 至 2027-02-28（2026-12-26 核），跨年游不了；隔音差（木地板脚步声）、服务人手不足、部分房型无浴缸/要走半层楼梯——选高楼层安静侧、电梯直达楼层。早餐坚果点心逐样问。' },
   '泮溪酒家': { verdict: '推荐', recommend: 2, caution: 0, avoid: 0, why: '三大园林酒家之一、荔枝湾公园内，画舫看湖景喷泉，带长辈喝茶遛弯最对味；鲜虾红米肠、艇仔粥受推。仅2帖样本。', avoidNote: '早茶点心10:30前下单、工作日免排位，节假日出品服务下滑且有差评，作者明说不推荐排长队；艇仔粥含花生，Dylan那份须去掉并确认。' },
   '银灯食府': { verdict: '推荐', recommend: 5, caution: 0, avoid: 0, why: '5帖一致推荐：黄椒酱水晶饺、珍菌红米肠、凤爪、艇仔粥口碑稳，平价、闲时人均80内，点评可提前取号。', avoidNote: '排队是最大成本：8:10进店吃完已排300+桌，带老人小孩必须早到或提前取号、避开优惠时段人潮；红米肠配花生酱、艇仔粥等含坚果/花生，Dylan避开并逐样确认。' },
   '陶陶居总店': { verdict: '推荐', recommend: 3, caution: 3, avoid: 0, why: '老字号总店（第十甫路）环境服务好、可寄存行李，虾饺皮薄、红米肠脆、乳鸽玻璃皮，对比帖口味胜点都德。', avoidNote: '人均约97高于点都德，评论亦有「只有芝士糯米鸡好吃」的保留意见；老街区停车难，打车/地铁。点心含坚果馅料逐样问Dylan那份。' },
@@ -1606,7 +1610,7 @@ Object.assign(xhsEvidence,{
 });
 Object.assign(xhsAssessments,{
  '广州瑰丽酒店':S('谨慎选择',2,0,2,'硬件设计与高度是广州天花板，早餐与景观获强推；小红书4帖深读（2026-12-26）：2推荐/2不推荐。','服务被动、行政房不含行政礼遇、公区打卡杂乱、带娃泳池管理差、电梯换乘两次——概念打卡>带老人小孩实住。'),
- '广州四季酒店':S('谨慎选择',1,2,1,'塔景江景+70㎡大房间景观天花板，行政塔景体验好；小红书4帖深读（2026-12-26）：1推荐/2中立/1中立偏负。','隔音差、塔景房阴天白茫茫、规矩多访客登记严、外卖自取；圣诞塔景五千多一晚。'),
+ '广州四季酒店':S('谨慎选择',1,3,0,'塔景江景+70㎡大房间景观天花板，行政塔景体验好；小红书4帖深读（2026-12-26）：1推荐/3谨慎（2中立+1中立偏负，中立偏负计谨慎与丽思同口径）/0避雷。','隔音差、塔景房阴天白茫茫、规矩多访客登记严、外卖自取；圣诞塔景五千多一晚。'),
  '广州富力丽思卡尔顿酒店':S('谨慎选择',1,1,2,'行政酒廊一天五顿+正视塔景是独一份；小红书4帖深读（2026-12-26）：1推荐/1中立偏负/2不推荐，五家口碑落差最大。','设施老旧、卫生细节差、装修噪音、等房久；基础房同价位不如文华东方/四季。'),
  '广州文华东方酒店':S('谨慎选择',2,0,2,'太古汇位置+江餐厅米其林二星+服务惊喜，顶奢里性价比最高；小红书4帖深读（2026-12-26）：2推荐/2不推荐。','无景观、公区狭小闹、隔音差；泳池SPA标注2026-12-01至2027-04-14停用（未向酒店确认）。'),
  '白天鹅宾馆':S('推荐',2,1,1,'沙面江畔+故乡水+双米其林早茶免排队，儿童用品齐、服务有人文关怀，最适合三代同堂；小红书4帖深读（2026-12-26）：2推荐/1中立偏正/1不推荐。','标间偏小、餐饮性价比低、大堂游客喧闹、离珠江新城远跨年看不到塔。'),
@@ -1618,10 +1622,10 @@ Object.assign(xhsAssessments,{
    rednote 页超 ≤5 上限（本轮复核仍 8 个），未硬撞；以下为网页真人帖
    （飞客/Trip/携程评价）兜底样本，计数 0/0/0 表示无小红书样本，
    冷却后补跑小红书复核。证据：your_files/guangzhou-first-night-2026-12-26.md。 */
-xhsAssessments['广州威斯汀琶洲酒店']={verdict:'推荐',recommend:0,caution:0,avoid:0,why:'小红书原帖未读（限流，CDP已有8个rednote页超上限，未硬撞）；网页真人帖兜底：非会展期安静、隔音好、天梦之床、50㎡大房、早餐丰盛、Platinum升房厚道、带娃用品齐，第一晚综合首选。样本来源非小红书，冷却后补跑复核。',avoidNote:'2011年开业未翻新、位置偏、房门关门声大；12-28当日价/房态未确认，两间早餐是否全含、相邻房、婴儿床订时确认。'};
-xhsAssessments['全季酒店长隆野生动物世界店']={verdict:'推荐',recommend:0,caution:0,avoid:0,why:'小红书原帖未读（限流，未硬撞）；网页真人帖兜底：新店无异味、隔音好，长隆旁步行10–15分到北门，次日存包进园最省事。样本来源非小红书，冷却后补跑复核。',avoidNote:'房间不大、电梯每层停、偶有装修噪音；半夜前台/保留房未确认，订前必须电话实锤午夜到店能入住；12-28当日价未确认。'};
-xhsAssessments['广州君悦酒店']={verdict:'谨慎选择',recommend:0,caution:0,avoid:0,why:'小红书原帖未读（限流，未硬撞）；网页真人帖兜底：Hyatt Cat2积分6–8k样本全场最划算、早餐强。样本来源非小红书，冷却后补跑复核。',avoidNote:'隔音差有实锤（走廊/电梯声）、硬件老、礼宾冷漠；无等级无早餐无保证晚退；12-28当日积分价未确认。'};
-xhsAssessments['广州柏悦酒店']={verdict:'推荐',recommend:0,caution:0,avoid:0,why:'小红书原帖未读（限流，未硬撞）；网页真人帖兜底：保养好、角房整夜无杂音、早餐点心强，睡眠质量上限最高。样本来源非小红书，冷却后补跑复核。',avoidNote:'入口难找、65层大堂换乘慢、个别房霉味、高峰备房慢；Cat5约20k分不如现金；12-28当日价未确认。'};
-xhsAssessments['广州W酒店']={verdict:'谨慎选择',recommend:0,caution:0,avoid:0,why:'小红书原帖未读（限流，未硬撞）；网页真人帖兜底：隔音出奇好、24小时前台，半夜入住最稳。样本来源非小红书，冷却后补跑复核。',avoidNote:'2013年未大翻新、轻微霉味、大堂夜店氛围带老人小孩减分；Platinum无酒廊；12-28当日价未确认。'};
-xhsAssessments['广州粤海喜来登酒店']={verdict:'谨慎选择',recommend:0,caution:0,avoid:0,why:'小红书原帖未读（限流，未硬撞）；网页真人帖兜底：2022翻新房间新、广式早餐强、24小时前台、带娃双床正面帖，Platinum酒廊早餐晚退齐全。样本来源非小红书，冷却后补跑复核。',avoidNote:'枕头不好睡、服务制度化偏冷；40㎡同价位小于威斯汀；12-28当日价未确认。'};
+xhsAssessments['广州威斯汀琶洲酒店']={source:'web',verdict:'推荐',recommend:0,caution:0,avoid:0,why:'小红书原帖未读（限流，CDP已有8个rednote页超上限，未硬撞）；网页真人帖兜底：非会展期安静、隔音好、天梦之床、50㎡大房、早餐丰盛、Platinum升房厚道、带娃用品齐，第一晚综合首选。样本来源非小红书，冷却后补跑复核。',avoidNote:'2011年开业未翻新、位置偏、房门关门声大；12-28当日价/房态未确认，两间早餐是否全含、相邻房、婴儿床订时确认。'};
+xhsAssessments['全季酒店长隆野生动物世界店']={source:'web',verdict:'推荐',recommend:0,caution:0,avoid:0,why:'小红书原帖未读（限流，未硬撞）；网页真人帖兜底：新店无异味、隔音好，长隆旁步行10–15分到北门，次日存包进园最省事。样本来源非小红书，冷却后补跑复核。',avoidNote:'房间不大、电梯每层停、偶有装修噪音；半夜前台/保留房未确认，订前必须电话实锤午夜到店能入住；12-28当日价未确认。'};
+xhsAssessments['广州君悦酒店']={source:'web',verdict:'谨慎选择',recommend:0,caution:0,avoid:0,why:'小红书原帖未读（限流，未硬撞）；网页真人帖兜底：Hyatt Cat2积分淡季6.5k/标准8k/旺季9.5k、两间13–19k（临元旦大概率旺季约19k）全场最划算、早餐强。样本来源非小红书，冷却后补跑复核。',avoidNote:'隔音差有实锤（走廊/电梯声）、硬件老、礼宾冷漠；无等级无早餐无保证晚退；12-28当日积分价未确认。'};
+xhsAssessments['广州柏悦酒店']={source:'web',verdict:'推荐',recommend:0,caution:0,avoid:0,why:'小红书原帖未读（限流，未硬撞）；网页真人帖兜底：保养好、角房整夜无杂音、早餐点心强，睡眠质量上限最高。样本来源非小红书，冷却后补跑复核。',avoidNote:'入口难找、65层大堂换乘慢、个别房霉味、高峰备房慢；Cat5标准约20k、旺季约23k分不如现金；12-28当日价未确认。'};
+xhsAssessments['广州W酒店']={source:'web',verdict:'谨慎选择',recommend:0,caution:0,avoid:0,why:'小红书原帖未读（限流，未硬撞）；网页真人帖兜底：隔音出奇好、24小时前台，半夜入住最稳。样本来源非小红书，冷却后补跑复核。',avoidNote:'2013年未大翻新、轻微霉味、大堂夜店氛围带老人小孩减分；Platinum无酒廊；12-28当日价未确认。'};
+xhsAssessments['广州粤海喜来登酒店']={source:'web',verdict:'谨慎选择',recommend:0,caution:0,avoid:0,why:'小红书原帖未读（限流，未硬撞）；网页真人帖兜底：2022翻新房间新、广式早餐强、24小时前台、带娃双床正面帖，Platinum酒廊早餐晚退齐全。样本来源非小红书，冷却后补跑复核。',avoidNote:'枕头不好睡、服务制度化偏冷；40㎡同价位小于威斯汀；12-28当日价未确认。'};
 
