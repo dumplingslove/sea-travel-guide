@@ -2577,7 +2577,7 @@ function BudgetSection() {
   }
   const PLATINUM_HOTEL_CREDIT = 300;
   const stmtCredits = stmtFromRecords + PLATINUM_HOTEL_CREDIT;
-  const pointsCashEq = 403; /* 凯悦免房券抵柏悦一晚 403（价格库 2026-10-18）；万豪 146,000 分首尔 JW 已作废待退分，不再计入权益 */
+  const pointsCashEq = 403; /* 凯悦免房券抵柏悦一晚 403（价格库 2026-10-18）；万豪 146,000 分首尔 JW 已取消退回（2026-12-26 晚），不再计入权益 */
   const perksTotal = pointsCashEq + stmtCredits + propertyCredit;
   const netCash = cashTotal - stmtCredits;
   /* 未订腿估算只并美金腿；人民币腿（广州四组单人价）单列，不许把 ¥ 当 $ 加进预算 */
