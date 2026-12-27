@@ -1332,8 +1332,11 @@ function TravelResearch(){
  const initCity=cities.includes(params.get("city")||"")?params.get("city")!:cities[0]!;
  const initSpot=params.get("spot")||undefined;
  const [kind,setKind]=useState<'景点'|'美食'|'酒店'>(initKind);
+ /* 2026-12-27 用户：研究页头图固定清迈、与所选城市对不上。头图跟随当前城市
+    （cityImages 逐城本城地标实图），三类目录切城市回调同步，切换分类保持城市。 */
+ const [city,setCity]=useState(initCity);
  const kinds:{key:'景点'|'美食'|'酒店';label:string}[]=[{key:'景点',label:'🏛️ 景点'},{key:'美食',label:'🍽️ 美食'},{key:'酒店',label:'🏨 酒店'}];
- return <div className="page"><PageHero eyebrow="TRAVEL RESEARCH" title="旅行研究" summary={`出行前的参考资料库：${cities.length}城酒店、美食、景点完整研究，按城市筛选、点击展开看完整攻略。这里只做参考——定好城市和日期后，去「预订」下单。`} image={chiangmaiImg}/><div className="viewtoggle" role="tablist" aria-label="研究分类">{kinds.map(k=><button key={k.key} className={kind===k.key?'active':''} aria-selected={kind===k.key} onClick={()=>setKind(k.key)}>{k.label}</button>)}</div>{kind==='酒店'?<HotelCatalog bare initialCity={initCity}/>:kind==='美食'?<RestaurantCatalog bare initialCity={initCity}/>:<AttractionGuide initialCity={initCity} initialSpot={initSpot}/>}<ResearchStatus/></div>;
+ return <div className="page"><PageHero eyebrow="TRAVEL RESEARCH" title="旅行研究" summary={`出行前的参考资料库：${cities.length}城酒店、美食、景点完整研究，按城市筛选、点击展开看完整攻略。这里只做参考——定好城市和日期后，去「预订」下单。`} image={cityImages[city]??chiangmaiImg}/><div className="viewtoggle" role="tablist" aria-label="研究分类">{kinds.map(k=><button key={k.key} className={kind===k.key?'active':''} aria-selected={kind===k.key} onClick={()=>setKind(k.key)}>{k.label}</button>)}</div>{kind==='酒店'?<HotelCatalog key={city} bare initialCity={city} onCityChange={setCity}/>:kind==='美食'?<RestaurantCatalog key={city} bare initialCity={city} onCityChange={setCity}/>:<AttractionGuide key={city} initialCity={city} initialSpot={initSpot} onCityChange={setCity}/>}<ResearchStatus/></div>;
 }
 
 function CountryAdvice(){ return <div className="countryadvice">{Object.entries(countryShoppingAdvice).map(([k,c])=><div key={k} className="countrycard"><h5>{c.title}</h5>{c.lines.map((l,i)=><p key={i}>{l}</p>)}</div>)}</div>;
